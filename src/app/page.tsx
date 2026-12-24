@@ -6,10 +6,10 @@ export default function Home() {
     <div className="flex flex-col items-center justify-center min-h-screen p-8">
       <div className="mb-8">
         <Image
-          src="/logo.png"
+          src="/logo.svg"
           alt="Rugs2Riches logo with chart"
-          width={500}
-          height={500}
+          width={400}
+          height={400}
           className="max-w-full h-auto"
           priority
         />
