@@ -15,19 +15,31 @@ function ProductRow({ product }: { product: Product }) {
 
   return (
     <div
-      className="flex items-center gap-3 p-2.5 hover:bg-white/5 rounded transition-all relative overflow-hidden"
+      className="flex items-center gap-3 p-2.5 hover:bg-white/5 rounded transition-all relative"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      <div className="relative w-12 h-12 flex-shrink-0 overflow-hidden rounded">
+      <div className="relative w-12 h-12 flex-shrink-0">
         <Image
           src={product.image}
           alt={product.name}
           width={48}
           height={48}
-          className={`object-contain w-full h-full transition-transform duration-200 ${hovered ? "scale-150" : "scale-100"}`}
+          className="object-contain w-full h-full"
           unoptimized
         />
+        {hovered && (
+          <div className="absolute z-50 left-0 top-1/2 -translate-y-1/2 w-40 h-40 pointer-events-none">
+            <Image
+              src={product.image}
+              alt={product.name}
+              width={160}
+              height={160}
+              className="object-contain w-full h-full drop-shadow-2xl"
+              unoptimized
+            />
+          </div>
+        )}
       </div>
       <div className="flex-1 min-w-0">
         <Link href={`/product/${product.id}`} className="font-bold text-sm truncate block hover:text-green-400">
