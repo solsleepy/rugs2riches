@@ -15,7 +15,7 @@ function ProductRow({ product }: { product: Product }) {
 
   return (
     <div
-      className="flex items-center gap-3 p-2.5 hover:bg-white/5 rounded transition-all relative overflow-hidden border-b border-white/5"
+      className="flex items-center gap-3 p-2.5 hover:bg-white/5 rounded transition-all relative overflow-hidden"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
@@ -56,6 +56,7 @@ function ProductRow({ product }: { product: Product }) {
       >
         Buy
       </button>
+      <div className="absolute bottom-0 left-2 right-2 paint-divider" />
     </div>
   );
 }
@@ -73,7 +74,7 @@ function Column({ title, items }: { title: string; items: Product[] }) {
 
   return (
     <div className="flex flex-col min-w-[300px] flex-1 h-[calc(100vh-7rem)] terminal-bg rough-border overflow-hidden relative">
-      <div className="flex items-center justify-between px-3 py-2 border-b border-white/10 sticky top-0 bg-zinc-900/90 z-10">
+      <div className="flex items-center justify-between px-3 py-2 sticky top-0 bg-zinc-900/90 z-10">
         <h2 className="text-lg font-marker text-green-400">{title}</h2>
         <button
           onClick={() => setShowFilters(!showFilters)}
@@ -82,6 +83,7 @@ function Column({ title, items }: { title: string; items: Product[] }) {
           Filters
         </button>
       </div>
+      <div className="paint-divider mx-2" />
 
       {showFilters && (
         <div className="absolute z-30 top-12 left-2 w-72 bg-zinc-900 rough-border p-4 shadow-2xl">
@@ -147,7 +149,7 @@ export default function ShopPage() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="flex items-center justify-between px-6 py-3 border-b border-white/10">
+      <header className="flex items-center justify-between px-6 py-3">
         <Link href="/" className="text-2xl font-marker hover:text-green-400">
           Rugs2Riches
         </Link>
@@ -155,8 +157,9 @@ export default function ShopPage() {
           Basket
         </Link>
       </header>
+      <div className="paint-divider mx-6" />
 
-      <div className="flex-1 flex gap-3 p-3 md:p-4 overflow-x-auto w-full max-w-[1600px] mx-auto">
+      <div className="flex-1 flex gap-4 p-3 md:p-4 overflow-x-auto w-full max-w-[1600px] mx-auto">
         <Column title="New Collection" items={newCol} />
         <Column title="Best Price" items={bestPrice} />
         <Column title="Best Sellers" items={bestSellers} />
