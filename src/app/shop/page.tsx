@@ -15,16 +15,17 @@ function ProductRow({ product }: { product: Product }) {
 
   return (
     <div
-      className="flex items-center gap-3 p-2.5 hover:bg-white/5 rounded transition-all relative"
+      className="flex items-center gap-3 p-2.5 hover:bg-white/5 rounded transition-all relative overflow-hidden"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      <div className="relative w-10 h-10 flex-shrink-0">
+      <div className="relative w-12 h-12 flex-shrink-0 overflow-hidden rounded">
         <Image
           src={product.image}
           alt={product.name}
-          fill
-          className={`object-contain transition-transform duration-200 ${hovered ? "scale-[2.2] z-20" : "scale-100"}`}
+          width={48}
+          height={48}
+          className={`object-contain w-full h-full transition-transform duration-200 ${hovered ? "scale-150" : "scale-100"}`}
           unoptimized
         />
       </div>
@@ -71,7 +72,7 @@ function Column({ title, items }: { title: string; items: Product[] }) {
   });
 
   return (
-    <div className="flex flex-col h-[calc(100vh-8rem)] min-w-0 terminal-bg rough-border overflow-hidden relative">
+    <div className="flex flex-col min-w-[280px] h-[calc(100vh-8rem)] terminal-bg rough-border overflow-hidden relative">
       <div className="flex items-center justify-between px-3 py-2 border-b border-white/10">
         <h2 className="text-lg font-marker text-green-400">{title}</h2>
         <button
@@ -153,7 +154,7 @@ export default function ShopPage() {
         </Link>
       </header>
 
-      <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3 p-3 md:p-4 max-w-[1600px] mx-auto w-full">
+      <div className="flex-1 flex gap-3 p-3 md:p-4 overflow-x-auto max-w-[1600px] mx-auto w-full">
         <Column title="New Collection" items={newCol} />
         <Column title="Best Price" items={bestPrice} />
         <Column title="Best Sellers" items={bestSellers} />
