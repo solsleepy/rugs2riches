@@ -15,7 +15,7 @@ function ProductRow({ product }: { product: Product }) {
 
   return (
     <div
-      className="flex items-center gap-3 p-2.5 hover:bg-white/5 rounded transition-all relative overflow-hidden"
+      className="flex items-center gap-3 p-2.5 hover:bg-white/5 rounded transition-all relative overflow-hidden border-b border-white/5"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
@@ -72,8 +72,8 @@ function Column({ title, items }: { title: string; items: Product[] }) {
   });
 
   return (
-    <div className="flex flex-col min-w-[280px] h-[calc(100vh-8rem)] terminal-bg rough-border overflow-hidden relative">
-      <div className="flex items-center justify-between px-3 py-2 border-b border-white/10">
+    <div className="flex flex-col min-w-[300px] flex-1 h-[calc(100vh-7rem)] terminal-bg rough-border overflow-hidden relative">
+      <div className="flex items-center justify-between px-3 py-2 border-b border-white/10 sticky top-0 bg-zinc-900/90 z-10">
         <h2 className="text-lg font-marker text-green-400">{title}</h2>
         <button
           onClick={() => setShowFilters(!showFilters)}
@@ -129,10 +129,12 @@ function Column({ title, items }: { title: string; items: Product[] }) {
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto px-1 py-1">
-        {filtered.map((p) => (
-          <ProductRow key={p.id} product={p} />
-        ))}
+      <div className="flex-1 overflow-y-auto">
+        {filtered.length === 0 ? (
+          <div className="p-4 text-center text-sm opacity-50">No items match filters</div>
+        ) : (
+          filtered.map((p) => <ProductRow key={p.id} product={p} />)
+        )}
       </div>
     </div>
   );
@@ -154,7 +156,7 @@ export default function ShopPage() {
         </Link>
       </header>
 
-      <div className="flex-1 flex gap-3 p-3 md:p-4 overflow-x-auto max-w-[1600px] mx-auto w-full">
+      <div className="flex-1 flex gap-3 p-3 md:p-4 overflow-x-auto w-full max-w-[1600px] mx-auto">
         <Column title="New Collection" items={newCol} />
         <Column title="Best Price" items={bestPrice} />
         <Column title="Best Sellers" items={bestSellers} />
