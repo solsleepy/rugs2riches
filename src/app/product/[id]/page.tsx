@@ -63,6 +63,7 @@ export default function ProductPage() {
   const { addItem, items } = useBasket();
   const [qty, setQty] = useState(1);
   const [selectedColor, setSelectedColor] = useState(product?.colors[0].name || "");
+  const [selectedSize, setSelectedSize] = useState(product?.sizes?.[0] || "");
   const [candles, setCandles] = useState<Candle[]>([]);
   const [showReview, setShowReview] = useState<string | null>(null);
   const [animatedBoost, setAnimatedBoost] = useState(1);
@@ -80,6 +81,7 @@ export default function ProductPage() {
     if (product) {
       setCandles(generateCandles(product.basePrice, product.sold));
       setSelectedColor(product.colors[0].name);
+      setSelectedSize(product.sizes?.[0] || "");
     }
   }, [product]);
 
@@ -221,6 +223,22 @@ export default function ProductPage() {
               />
             ))}
           </div>
+          {product.sizes && product.sizes.length > 0 && (
+            <div className="mt-4">
+              <div className="text-sm opacity-70 mb-1">Size</div>
+              <div className="flex gap-2 flex-wrap">
+                {product.sizes.map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => setSelectedSize(s)}
+                    className={`px-3 py-1 text-sm rough-border ${selectedSize === s ? "bg-green-500/30 text-green-400" : ""}`}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex-1">
