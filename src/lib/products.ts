@@ -6,6 +6,7 @@ export type Product = {
   stock: number;
   sold: number;
   colors: { name: string; hex: string }[];
+  sizes?: string[];
   image: string;
   description: string;
   category: "new" | "best-price" | "best-sellers";
@@ -39,6 +40,7 @@ export const products: Product[] = [
       { name: "Black", hex: "#111" },
       { name: "Washed Black", hex: "#222" },
     ],
+    sizes: ["S", "M", "L", "XL", "XXL"],
     image: "/hoodie-front.png",
     description: "Heavy blend with the rising chart printed roughly on the back.",
     category: "new",
@@ -55,6 +57,7 @@ export const products: Product[] = [
       { name: "White", hex: "#eee" },
       { name: "Green", hex: "#00ff88" },
     ],
+    sizes: ["S", "M", "L", "XL"],
     image: "/tee-front.png",
     description: "Garment dyed tee. Front R logo, back chart.",
     category: "best-price",
