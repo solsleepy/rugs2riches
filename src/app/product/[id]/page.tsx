@@ -67,7 +67,7 @@ export default function ProductPage() {
   const [showReview, setShowReview] = useState<string | null>(null);
   const [animatedBoost, setAnimatedBoost] = useState(1);
   const [pumpBoost, setPumpBoost] = useState(0);
-  const [showWick, setShowWick] = useState(false);
+  const [peakBoost, setPeakBoost] = useState(0);
   const [exploding, setExploding] = useState(false);
   const [shaking, setShaking] = useState(false);
   const animRef = useRef<number | null>(null);
@@ -119,12 +119,11 @@ export default function ProductPage() {
 
     setExploding(true);
     setShaking(true);
-    setShowWick(false);
 
     const peak = 0.028;
     setPumpBoost(peak);
+    setPeakBoost(peak);
 
-    // Smooth settle after a short hold
     setTimeout(() => {
       const start = performance.now();
       const settleDuration = 680;
@@ -140,7 +139,6 @@ export default function ProductPage() {
           pumpAnimRef.current = requestAnimationFrame(settle);
         } else {
           setPumpBoost(0);
-          setShowWick(true);
           setExploding(false);
         }
       };
@@ -177,11 +175,10 @@ export default function ProductPage() {
     if (i !== candles.length - 1) return c;
     const baseClose = c.open * animatedBoost;
     const finalClose = baseClose * (1 + pumpBoost);
-    const wickHigh = showWick ? finalClose * 1.03 : finalClose * 1.002;
     return {
       ...c,
       close: finalClose,
-      high: Math.max(c.high, wickHigh),
+      high: baseClose * (1 + peakBoost),
     };
   });
 
@@ -246,15 +243,28 @@ export default function ProductPage() {
                 const topY = Math.min(yHigh, yBody);
                 return (
                   <g key={i} className={isLast && exploding ? "candle-explode" : ""}>
+                    {/* Lower wick / full wick line */}
                     <line
                       x1={x + 15}
-                      y1={yHigh}
+                      y1={isLast ? yHigh : yHigh}
                       x2={x + 15}
                       y2={yLow}
                       stroke={isGreen ? "#00ff88" : "#ff3355"}
                       strokeWidth={isLast ? (exploding ? 5 : 3) : 2}
                       strokeLinecap="round"
                     />
+                    {/* Separate upper wick that stays at peak for the last candle */}
+                    {isLast && peakBoost > 0.001 && (
+                      <line
+                        x1={x + 15}
+                        y1={yHigh}
+                        x2={x + 15}
+                        y2={yBody}
+                        stroke="#00ff88"
+                        strokeWidth={exploding ? 5 : 3}
+                        strokeLinecap="round"
+                      />
+                    )}
                     <rect
                       x={x}
                       y={yBody}
