@@ -15,23 +15,23 @@ function ProductRow({ product }: { product: Product }) {
 
   return (
     <div
-      className="flex items-center gap-3 px-3 py-2.5 hover:bg-white/[0.03] transition-colors relative group border-b border-black/40"
+      className="flex items-center gap-3 px-3 py-4 hover:bg-white/[0.03] transition-colors relative group border-b border-black/40"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      <div className="relative w-10 h-10 flex-shrink-0 rounded-md p-[1.5px] bg-white">
+      <div className="relative w-12 h-12 flex-shrink-0 rounded-md p-[1.5px] bg-white">
         <div className="w-full h-full bg-black rounded-[5px] overflow-hidden">
           <Image
             src={product.image}
             alt={product.name}
-            width={40}
-            height={40}
+            width={48}
+            height={48}
             className="object-contain w-full h-full"
             unoptimized
           />
         </div>
         {hovered && (
-          <div className="absolute z-50 left-12 top-1/2 -translate-y-1/2 w-36 h-36 pointer-events-none animate-in fade-in zoom-in-95 duration-150">
+          <div className="absolute z-50 left-14 top-1/2 -translate-y-1/2 w-36 h-36 pointer-events-none animate-in fade-in zoom-in-95 duration-150">
             <div className="w-full h-full rounded-lg p-[2px] bg-white">
               <div className="w-full h-full bg-black rounded-md overflow-hidden">
                 <Image
@@ -48,32 +48,32 @@ function ProductRow({ product }: { product: Product }) {
         )}
       </div>
       <div className="flex-1 min-w-0">
-        <Link href={`/product/${product.id}`} className="font-medium text-sm truncate block group-hover:text-green-400 transition-colors">
+        <Link href={`/product/${product.id}`} className="font-medium text-base truncate block group-hover:text-green-400 transition-colors">
           {product.name}
         </Link>
-        <div className="flex items-center gap-1 mt-0.5">
+        <div className="flex items-center gap-1 mt-1">
           {product.colors.slice(0, 4).map((c) => (
             <div
               key={c.name}
-              className="w-2.5 h-2.5 rounded-full border border-white/30 cursor-pointer"
+              className="w-3 h-3 rounded-full border border-white/30 cursor-pointer"
               style={{ background: c.hex }}
               onMouseEnter={() => setColorHover(c.name)}
               onMouseLeave={() => setColorHover(null)}
             />
           ))}
-          {colorHover && <span className="text-[10px] ml-1 opacity-60">{colorHover}</span>}
+          {colorHover && <span className="text-xs ml-1 opacity-60">{colorHover}</span>}
         </div>
       </div>
-      <div className="text-right text-xs tabular-nums">
-        <div className="font-semibold text-green-400">${price.toFixed(2)}</div>
+      <div className="flex flex-col items-end gap-1.5 text-xs tabular-nums">
+        <div className="font-semibold text-green-400 text-sm">${price.toFixed(2)}</div>
         <div className="opacity-40 text-[10px]">{remaining} left</div>
+        <button
+          onClick={() => addItem(product.id, product.colors[0].name)}
+          className="px-3 py-1 text-[11px] rough-border hover:bg-green-500/20 transition-colors"
+        >
+          Buy
+        </button>
       </div>
-      <button
-        onClick={() => addItem(product.id, product.colors[0].name)}
-        className="ml-1 px-2.5 py-1 text-[10px] rough-border hover:bg-green-500/20 transition-colors"
-      >
-        Buy
-      </button>
     </div>
   );
 }
