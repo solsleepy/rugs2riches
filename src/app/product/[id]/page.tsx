@@ -71,6 +71,7 @@ export default function ProductPage() {
   const [exploding, setExploding] = useState(false);
   const [shaking, setShaking] = useState(false);
   const animRef = useRef<number | null>(null);
+  const pumpAnimRef = useRef<number | null>(null);
   const startBoost = useRef(1);
   const targetBoost = useRef(1);
 
@@ -120,12 +121,34 @@ export default function ProductPage() {
     setShaking(true);
     setShowWick(false);
 
-    setPumpBoost(0.028);
-    setTimeout(() => setPumpBoost(0), 320);
+    const peak = 0.028;
+    setPumpBoost(peak);
+
+    // Smooth settle after a short hold
     setTimeout(() => {
-      setShowWick(true);
-      setExploding(false);
-    }, 520);
+      const start = performance.now();
+      const settleDuration = 680;
+      const startPump = peak;
+
+      const settle = (now: number) => {
+        const elapsed = now - start;
+        const t = Math.min(elapsed / settleDuration, 1);
+        const eased = sineEase(t);
+        const current = startPump * (1 - eased);
+        setPumpBoost(current);
+        if (t < 1) {
+          pumpAnimRef.current = requestAnimationFrame(settle);
+        } else {
+          setPumpBoost(0);
+          setShowWick(true);
+          setExploding(false);
+        }
+      };
+
+      if (pumpAnimRef.current) cancelAnimationFrame(pumpAnimRef.current);
+      pumpAnimRef.current = requestAnimationFrame(settle);
+    }, 180);
+
     setTimeout(() => setShaking(false), 350);
 
     setCandles((prev) => {
