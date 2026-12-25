@@ -16,10 +16,13 @@
   --font-marker: 'Caveat', cursive;
 }
 
+html, body, * {
+  font-family: 'Patrick Hand', cursive !important;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: 'Patrick Hand', cursive;
   font-size: 1.15rem;
 }
 
