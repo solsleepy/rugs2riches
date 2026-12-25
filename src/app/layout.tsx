@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { BasketProvider } from "@/components/BasketProvider";
+import { FloatingAccount } from "@/components/FloatingAccount";
 
 export const metadata: Metadata = {
   title: "Rugs2Riches",
@@ -23,7 +24,10 @@ export default function RootLayout({
         />
       </head>
       <body className="h-full min-h-screen bg-black text-white font-sans antialiased overflow-x-hidden">
-        <BasketProvider>{children}</BasketProvider>
+        <BasketProvider>
+          {children}
+          <FloatingAccount />
+        </BasketProvider>
       </body>
     </html>
   );
