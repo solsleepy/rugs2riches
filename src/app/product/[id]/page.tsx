@@ -61,8 +61,6 @@ export default function ProductPage() {
   const [selectedColor, setSelectedColor] = useState(product?.colors[0].name || "");
   const [candles, setCandles] = useState<Candle[]>([]);
   const [showReview, setShowReview] = useState<string | null>(null);
-  const [candleScale, setCandleScale] = useState(1);
-  const animRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (product) {
@@ -72,11 +70,8 @@ export default function ProductPage() {
   }, [product]);
 
   useEffect(() => {
-    // Animate candle scale when qty changes
-    const target = 1 + (qty - 1) * 0.35;
-    setCandleScale(target);
-    if (qty > 1) playTone(440 + qty * 40, 0.1, "triangle");
-    else if (qty === 1) playTone(320, 0.08, "sine");
+    if (qty > 1) playTone(440 + qty * 30, 0.09, "triangle");
+    else playTone(320, 0.07, "sine");
   }, [qty]);
 
   if (!product) return <div className="p-8">Product not found. <Link href="/shop">Back to shop</Link></div>;
@@ -111,8 +106,20 @@ export default function ProductPage() {
     setQty(next);
   };
 
-  const maxP = Math.max(...candles.map((c) => c.high), currentPrice) * 1.05;
-  const minP = Math.min(...candles.map((c) => c.low), currentPrice) * 0.95;
+  // For the last candle, extend close upward based on qty
+  const displayCandles = candles.map((c, i) => {
+    if (i !== candles.length - 1) return c;
+    const boost = 1 + (qty - 1) * 0.012;
+    const newClose = c.open * boost;
+    return {
+      ...c,
+      close: newClose,
+      high: Math.max(c.high, newClose * 1.01),
+    };
+  });
+
+  const maxP = Math.max(...displayCandles.map((c) => c.high), currentPrice) * 1.02;
+  const minP = Math.min(...displayCandles.map((c) => c.low), currentPrice) * 0.98;
   const range = maxP - minP || 1;
   const w = 600;
   const h = 280;
@@ -159,23 +166,21 @@ export default function ProductPage() {
             </div>
 
             <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-64 mt-4">
-              {candles.map((c, i) => {
-                const isLast = i === candles.length - 1;
-                const scale = isLast ? candleScale : 1;
-                const x = (i / candles.length) * w + 10;
+              {displayCandles.map((c, i) => {
+                const isLast = i === displayCandles.length - 1;
+                const x = (i / displayCandles.length) * w + 10;
                 const yOpen = h - ((c.open - minP) / range) * h;
                 const yClose = h - ((c.close - minP) / range) * h;
                 const yHigh = h - ((c.high - minP) / range) * h;
                 const yLow = h - ((c.low - minP) / range) * h;
                 const isGreen = c.close >= c.open;
-                let candleH = Math.abs(yClose - yOpen) || 4;
-                if (isLast) candleH *= scale;
-                const yBody = Math.min(yOpen, yClose) - (isLast && scale > 1 ? (candleH - Math.abs(yClose - yOpen)) / 2 : 0);
+                const candleH = Math.max(Math.abs(yClose - yOpen), 3);
+                const yBody = Math.min(yOpen, yClose);
                 return (
-                  <g key={i} style={{ transition: isLast ? "all 0.25s ease-out" : "none" }}>
+                  <g key={i}>
                     <line
                       x1={x + 15}
-                      y1={isLast ? yHigh - (candleH * (scale - 1)) * 0.3 : yHigh}
+                      y1={yHigh}
                       x2={x + 15}
                       y2={yLow}
                       stroke={isGreen ? "#00ff88" : "#ff3355"}
@@ -186,12 +191,12 @@ export default function ProductPage() {
                       x={x}
                       y={yBody}
                       width="30"
-                      height={Math.max(candleH, 3)}
+                      height={candleH}
                       fill={isGreen ? "#00ff88" : "#ff3355"}
                       stroke={isGreen ? "#00cc66" : "#cc2244"}
                       strokeWidth="2"
                       rx="2"
-                      style={{ filter: isLast && scale > 1.2 ? "drop-shadow(0 0 6px #00ff88)" : "none" }}
+                      style={{ filter: isLast && qty > 1 ? "drop-shadow(0 0 8px #00ff88)" : "none" }}
                     />
                     {c.user && (
                       <g>
