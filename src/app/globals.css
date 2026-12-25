@@ -101,3 +101,18 @@ body {
   fill: #66ffaa !important;
   filter: drop-shadow(0 0 20px #00ff88) drop-shadow(0 0 40px #00ff88) !important;
 }
+
+@keyframes particle-burst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) scale(0.3);
+  }
+}
+
+.particle {
+  animation: particle-burst 0.6s ease-out forwards;
+}
