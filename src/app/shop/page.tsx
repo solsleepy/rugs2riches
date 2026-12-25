@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import Image from "next/image";
 import { products, getCurrentPrice, Product } from "@/lib/products";
@@ -32,13 +33,12 @@ function ProductRow({ product }: { product: Product }) {
   const updateDescPos = () => {
     if (descRef.current) {
       const rect = descRef.current.getBoundingClientRect();
-      const popupWidth = 180;
+      const popupWidth = 160;
       let left = rect.left + rect.width / 2 - popupWidth / 2;
-      left = Math.max(8, Math.min(left, window.innerWidth - popupWidth - 8));
-      setDescPos({
-        top: rect.bottom + 8,
-        left,
-      });
+      left = Math.max(12, Math.min(left, window.innerWidth - popupWidth - 12));
+      let top = rect.bottom + 6;
+      if (top + 120 > window.innerHeight) top = rect.top - 130;
+      setDescPos({ top, left });
     }
   };
 
@@ -57,7 +57,7 @@ function ProductRow({ product }: { product: Product }) {
   const handleDescEnter = () => {
     if (window.innerWidth >= 768) {
       setShowDesc(true);
-      setTimeout(updateDescPos, 0);
+      requestAnimationFrame(updateDescPos);
     }
   };
   const handleDescLeave = () => {
@@ -68,7 +68,7 @@ function ProductRow({ product }: { product: Product }) {
     e.stopPropagation();
     const next = !showDesc;
     setShowDesc(next);
-    if (next) setTimeout(updateDescPos, 0);
+    if (next) requestAnimationFrame(updateDescPos);
   };
 
   useEffect(() => {
@@ -81,6 +81,17 @@ function ProductRow({ product }: { product: Product }) {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [showDesc]);
+
+  const descPopup = showDesc && typeof document !== "undefined" ? createPortal(
+    <div
+      className="fixed z-[9998] w-[160px] bg-zinc-900/95 backdrop-blur-md rough-border p-3 text-xs shadow-2xl pointer-events-auto max-h-40 overflow-y-auto"
+      style={{ top: descPos.top, left: descPos.left }}
+    >
+      <div className="font-marker text-sm mb-1 text-green-400">{product.name}</div>
+      <p className="leading-relaxed">{product.description}</p>
+    </div>,
+    document.body
+  ) : null;
 
   return (
     <div className="flex items-center gap-3 md:gap-3 px-3 py-5 md:py-4 hover:bg-white/[0.03] transition-colors relative group border-b border-black/40">
@@ -150,15 +161,7 @@ function ProductRow({ product }: { product: Product }) {
         </div>
       </div>
 
-      {showDesc && (
-        <div
-          className="fixed z-[9998] w-[180px] bg-zinc-900/95 backdrop-blur-md rough-border p-3 text-xs shadow-2xl pointer-events-auto max-h-48 overflow-y-auto"
-          style={{ top: descPos.top, left: descPos.left }}
-        >
-          <div className="font-marker text-sm mb-1 text-green-400">{product.name}</div>
-          <p className="leading-relaxed">{product.description}</p>
-        </div>
-      )}
+      {descPopup}
 
       <div className="flex flex-col items-end gap-1.5 text-xs tabular-nums">
         <div className="font-semibold text-green-400 text-sm md:text-sm">${price.toFixed(2)}</div>
