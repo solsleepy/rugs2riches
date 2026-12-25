@@ -70,6 +70,7 @@ export default function ProductPage() {
   const [peakBoost, setPeakBoost] = useState(0);
   const [exploding, setExploding] = useState(false);
   const [shaking, setShaking] = useState(false);
+  const [particleKey, setParticleKey] = useState(0);
   const animRef = useRef<number | null>(null);
   const pumpAnimRef = useRef<number | null>(null);
   const startBoost = useRef(1);
@@ -119,6 +120,7 @@ export default function ProductPage() {
 
     setExploding(true);
     setShaking(true);
+    setParticleKey((k) => k + 1);
 
     const peak = 0.028;
     setPumpBoost(peak);
@@ -188,6 +190,9 @@ export default function ProductPage() {
   const w = 600;
   const h = 280;
 
+  // Approximate position of last candle top for particles
+  const lastCandleXPercent = displayCandles.length > 0 ? ((displayCandles.length - 1) / displayCandles.length) * 100 + 2 : 50;
+
   return (
     <div className={`min-h-screen p-4 md:p-8 ${shaking ? "shake" : ""}`}>
       <div className="flex items-center justify-between mb-6">
@@ -217,7 +222,7 @@ export default function ProductPage() {
         </div>
 
         <div className="flex-1">
-          <div className="terminal-bg rough-border p-4">
+          <div className="terminal-bg rough-border p-4 relative">
             <div className="flex justify-between items-end mb-2">
               <div>
                 <div className="text-sm opacity-70">Price</div>
@@ -229,90 +234,90 @@ export default function ProductPage() {
               </div>
             </div>
 
-            <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-64 mt-4">
-              {displayCandles.map((c, i) => {
-                const isLast = i === displayCandles.length - 1;
-                const x = (i / displayCandles.length) * w + 10;
-                const yOpen = h - ((c.open - minP) / range) * h;
-                const yClose = h - ((c.close - minP) / range) * h;
-                const yHigh = h - ((c.high - minP) / range) * h;
-                const yLow = h - ((c.low - minP) / range) * h;
-                const isGreen = c.close >= c.open;
-                const candleH = Math.max(Math.abs(yClose - yOpen), 3);
-                const yBody = Math.min(yOpen, yClose);
-                const topY = Math.min(yHigh, yBody);
-                return (
-                  <g key={i} className={isLast && exploding ? "candle-explode" : ""}>
-                    <line
-                      x1={x + 15}
-                      y1={isLast ? yHigh : yHigh}
-                      x2={x + 15}
-                      y2={yLow}
-                      stroke={isGreen ? "#00ff88" : "#ff3355"}
-                      strokeWidth={isLast ? (exploding ? 5 : 3) : 2}
-                      strokeLinecap="round"
-                    />
-                    {isLast && peakBoost > 0.001 && (
+            <div className="relative">
+              <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-64 mt-4">
+                {displayCandles.map((c, i) => {
+                  const isLast = i === displayCandles.length - 1;
+                  const x = (i / displayCandles.length) * w + 10;
+                  const yOpen = h - ((c.open - minP) / range) * h;
+                  const yClose = h - ((c.close - minP) / range) * h;
+                  const yHigh = h - ((c.high - minP) / range) * h;
+                  const yLow = h - ((c.low - minP) / range) * h;
+                  const isGreen = c.close >= c.open;
+                  const candleH = Math.max(Math.abs(yClose - yOpen), 3);
+                  const yBody = Math.min(yOpen, yClose);
+                  return (
+                    <g key={i} className={isLast && exploding ? "candle-explode" : ""}>
                       <line
                         x1={x + 15}
-                        y1={yHigh}
+                        y1={isLast ? yHigh : yHigh}
                         x2={x + 15}
-                        y2={yBody}
-                        stroke="#00ff88"
-                        strokeWidth={exploding ? 5 : 3}
+                        y2={yLow}
+                        stroke={isGreen ? "#00ff88" : "#ff3355"}
+                        strokeWidth={isLast ? (exploding ? 5 : 3) : 2}
                         strokeLinecap="round"
                       />
-                    )}
-                    <rect
-                      x={x}
-                      y={yBody}
-                      width="30"
-                      height={candleH}
-                      fill={isGreen ? (exploding && isLast ? "#aaffcc" : "#00ff88") : "#ff3355"}
-                      stroke={isGreen ? "#00cc66" : "#cc2244"}
-                      strokeWidth={exploding && isLast ? 4 : 2}
-                      rx="2"
+                      {isLast && peakBoost > 0.001 && (
+                        <line
+                          x1={x + 15}
+                          y1={yHigh}
+                          x2={x + 15}
+                          y2={yBody}
+                          stroke="#00ff88"
+                          strokeWidth={exploding ? 5 : 3}
+                          strokeLinecap="round"
+                        />
+                      )}
+                      <rect
+                        x={x}
+                        y={yBody}
+                        width="30"
+                        height={candleH}
+                        fill={isGreen ? (exploding && isLast ? "#aaffcc" : "#00ff88") : "#ff3355"}
+                        stroke={isGreen ? "#00cc66" : "#cc2244"}
+                        strokeWidth={exploding && isLast ? 4 : 2}
+                        rx="2"
+                      />
+                      {c.user && !isLast && (
+                        <g>
+                          <circle
+                            cx={x + 15}
+                            cy={yHigh - 12}
+                            r="8"
+                            fill="#333"
+                            stroke="#fff"
+                            strokeWidth="1"
+                            className="cursor-pointer"
+                            onMouseEnter={() => setShowReview(c.review || null)}
+                            onMouseLeave={() => setShowReview(null)}
+                          />
+                          <text x={x + 15} y={yHigh - 8} textAnchor="middle" fontSize="8" fill="#fff">
+                            {c.user?.[0]?.toUpperCase()}
+                          </text>
+                        </g>
+                      )}
+                    </g>
+                  );
+                })}
+              </svg>
+
+              {exploding && (
+                <div className="absolute inset-0 pointer-events-none overflow-hidden" key={particleKey}>
+                  {Array.from({ length: 14 }).map((_, pi) => (
+                    <div
+                      key={pi}
+                      className="particle"
+                      style={{
+                        left: `calc(${lastCandleXPercent}% - 3px)`,
+                        top: "20%",
+                        animationDelay: `${pi * 0.02}s`,
+                      }}
                     />
-                    {isLast && exploding && Array.from({ length: 12 }).map((_, pi) => {
-                      const spread = (pi - 5.5) * 3;
-                      const rise = - (70 + Math.random() * 50);
-                      return (
-                        <circle
-                          key={pi}
-                          cx={x + 15 + spread * 0.4}
-                          cy={topY}
-                          r={2 + Math.random() * 2}
-                          fill="#00ff88"
-                          className="particle"
-                          style={{
-                            "--tx": `${spread}px`,
-                            "--ty": `${rise}px`,
-                          } as React.CSSProperties}
-                        />
-                      );
-                    })}
-                    {c.user && !isLast && (
-                      <g>
-                        <circle
-                          cx={x + 15}
-                          cy={yHigh - 12}
-                          r="8"
-                          fill="#333"
-                          stroke="#fff"
-                          strokeWidth="1"
-                          className="cursor-pointer"
-                          onMouseEnter={() => setShowReview(c.review || null)}
-                          onMouseLeave={() => setShowReview(null)}
-                        />
-                        <text x={x + 15} y={yHigh - 8} textAnchor="middle" fontSize="8" fill="#fff">
-                          {c.user?.[0]?.toUpperCase()}
-                        </text>
-                      </g>
-                    )}
-                  </g>
-                );
-              })}
-            </svg>
+                  ))}
+                </div>
+              )}
+            </div>
+
             {showReview && (
               <div className="mt-2 p-2 bg-black/70 rough-border text-sm">{showReview}</div>
             )}
