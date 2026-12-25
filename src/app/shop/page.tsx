@@ -38,10 +38,13 @@ function ProductRow({ product }: { product: Product }) {
     if (descRef.current) {
       const rect = descRef.current.getBoundingClientRect();
       const popupWidth = 180;
+      const popupHeight = 120;
       let left = rect.left + rect.width / 2 - popupWidth / 2;
       left = Math.max(12, Math.min(left, window.innerWidth - popupWidth - 12));
-      let top = rect.bottom + 8;
-      if (top + 140 > window.innerHeight) top = Math.max(12, rect.top - 150);
+      // Prefer above the icon so it sits on top of the table content
+      let top = rect.top - popupHeight - 8;
+      if (top < 60) top = rect.bottom + 8;
+      if (top + popupHeight > window.innerHeight - 20) top = Math.max(60, window.innerHeight - popupHeight - 20);
       setDescPos({ top, left });
     }
   };
