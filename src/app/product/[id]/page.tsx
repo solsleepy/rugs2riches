@@ -120,7 +120,6 @@ export default function ProductPage() {
     setShaking(true);
     setShowWick(false);
 
-    // Pump body up, then down, then reveal wick
     setPumpBoost(0.028);
     setTimeout(() => setPumpBoost(0), 320);
     setTimeout(() => {
@@ -261,7 +260,7 @@ export default function ProductPage() {
                         />
                       );
                     })}
-                    {c.user && (
+                    {c.user && !isLast && (
                       <g>
                         <circle
                           cx={x + 15}
