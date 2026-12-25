@@ -66,6 +66,8 @@ export default function ProductPage() {
   const [candles, setCandles] = useState<Candle[]>([]);
   const [showReview, setShowReview] = useState<string | null>(null);
   const [animatedBoost, setAnimatedBoost] = useState(1);
+  const [exploding, setExploding] = useState(false);
+  const [shaking, setShaking] = useState(false);
   const animRef = useRef<number | null>(null);
   const startBoost = useRef(1);
   const targetBoost = useRef(1);
@@ -81,7 +83,6 @@ export default function ProductPage() {
     if (qty > 1) playTone(440 + qty * 30, 0.09, "triangle");
     else playTone(320, 0.07, "sine");
 
-    // Smooth sine animation of the boost
     startBoost.current = animatedBoost;
     targetBoost.current = 1 + (qty - 1) * 0.012;
     const startTime = performance.now();
@@ -115,6 +116,13 @@ export default function ProductPage() {
   const addToBasket = () => {
     addItem(product.id, selectedColor, qty);
     playTone(520, 0.15, "square");
+    playTone(780, 0.12, "sine");
+
+    setExploding(true);
+    setShaking(true);
+    setTimeout(() => setExploding(false), 450);
+    setTimeout(() => setShaking(false), 350);
+
     setCandles((prev) => {
       const last = prev[prev.length - 1] || { close: currentPrice };
       const boost = 1 + 0.004 * qty;
@@ -138,7 +146,6 @@ export default function ProductPage() {
     setQty(next);
   };
 
-  // For the last candle, use the smoothly animated boost
   const displayCandles = candles.map((c, i) => {
     if (i !== candles.length - 1) return c;
     const newClose = c.open * animatedBoost;
@@ -156,7 +163,7 @@ export default function ProductPage() {
   const h = 280;
 
   return (
-    <div className="min-h-screen p-4 md:p-8">
+    <div className={`min-h-screen p-4 md:p-8 ${shaking ? "shake" : ""}`}>
       <div className="flex items-center justify-between mb-6">
         <Link href="/shop" className="text-2xl font-marker hover:text-green-400">
           ← Shop
@@ -208,7 +215,7 @@ export default function ProductPage() {
                 const candleH = Math.max(Math.abs(yClose - yOpen), 3);
                 const yBody = Math.min(yOpen, yClose);
                 return (
-                  <g key={i}>
+                  <g key={i} className={isLast && exploding ? "candle-explode" : ""}>
                     <line
                       x1={x + 15}
                       y1={yHigh}
@@ -227,7 +234,7 @@ export default function ProductPage() {
                       stroke={isGreen ? "#00cc66" : "#cc2244"}
                       strokeWidth="2"
                       rx="2"
-                      style={{ filter: isLast && qty > 1 ? "drop-shadow(0 0 8px #00ff88)" : "none" }}
+                      style={{ filter: isLast && (qty > 1 || exploding) ? "drop-shadow(0 0 8px #00ff88)" : "none" }}
                     />
                     {c.user && (
                       <g>
