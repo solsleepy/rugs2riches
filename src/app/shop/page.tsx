@@ -10,16 +10,29 @@ function ProductRow({ product }: { product: Product }) {
   const { addItem } = useBasket();
   const [hovered, setHovered] = useState(false);
   const [colorHover, setColorHover] = useState<string | null>(null);
+  const [popupPos, setPopupPos] = useState({ top: 0, left: 0 });
+  const iconRef = useRef<HTMLDivElement>(null);
   const price = getCurrentPrice(product);
   const remaining = product.stock - product.sold;
+
+  const handleMouseEnter = () => {
+    setHovered(true);
+    if (iconRef.current) {
+      const rect = iconRef.current.getBoundingClientRect();
+      setPopupPos({
+        top: rect.top + rect.height / 2 - 72,
+        left: rect.right + 8,
+      });
+    }
+  };
 
   return (
     <div
       className="flex items-center gap-3 px-3 py-4 hover:bg-white/[0.03] transition-colors relative group border-b border-black/40"
-      onMouseEnter={() => setHovered(true)}
+      onMouseEnter={handleMouseEnter}
       onMouseLeave={() => setHovered(false)}
     >
-      <div className="relative w-12 h-12 flex-shrink-0 rounded-md p-[1.5px] bg-white">
+      <div ref={iconRef} className="relative w-12 h-12 flex-shrink-0 rounded-md p-[1.5px] bg-white">
         <div className="w-full h-full bg-black rounded-[5px] overflow-hidden">
           <Image
             src={product.image}
@@ -30,23 +43,28 @@ function ProductRow({ product }: { product: Product }) {
             unoptimized
           />
         </div>
-        {hovered && (
-          <div className="absolute z-50 left-14 top-1/2 -translate-y-1/2 w-36 h-36 pointer-events-none animate-in fade-in zoom-in-95 duration-150">
-            <div className="w-full h-full rounded-lg p-[2px] bg-white">
-              <div className="w-full h-full bg-black rounded-md overflow-hidden">
-                <Image
-                  src={product.image}
-                  alt={product.name}
-                  width={144}
-                  height={144}
-                  className="object-contain w-full h-full drop-shadow-2xl"
-                  unoptimized
-                />
-              </div>
+      </div>
+
+      {hovered && (
+        <div
+          className="fixed z-[9999] w-36 h-36 pointer-events-none animate-in fade-in zoom-in-95 duration-150"
+          style={{ top: popupPos.top, left: popupPos.left }}
+        >
+          <div className="w-full h-full rounded-lg p-[2px] bg-white shadow-2xl">
+            <div className="w-full h-full bg-black rounded-md overflow-hidden">
+              <Image
+                src={product.image}
+                alt={product.name}
+                width={144}
+                height={144}
+                className="object-contain w-full h-full"
+                unoptimized
+              />
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
+
       <div className="flex-1 min-w-0">
         <Link href={`/product/${product.id}`} className="font-medium text-base truncate block group-hover:text-green-400 transition-colors">
           {product.name}
