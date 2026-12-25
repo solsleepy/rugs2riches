@@ -67,6 +67,7 @@ export default function ProductPage() {
   const [showReview, setShowReview] = useState<string | null>(null);
   const [animatedBoost, setAnimatedBoost] = useState(1);
   const [pumpBoost, setPumpBoost] = useState(0);
+  const [showWick, setShowWick] = useState(false);
   const [exploding, setExploding] = useState(false);
   const [shaking, setShaking] = useState(false);
   const animRef = useRef<number | null>(null);
@@ -117,14 +118,15 @@ export default function ProductPage() {
 
     setExploding(true);
     setShaking(true);
+    setShowWick(false);
 
-    // Pump higher briefly then settle leaving wick
-    setPumpBoost(0.025);
-    setTimeout(() => setPumpBoost(0.008), 280);
+    // Pump body up, then down, then reveal wick
+    setPumpBoost(0.028);
+    setTimeout(() => setPumpBoost(0), 320);
     setTimeout(() => {
-      setPumpBoost(0);
+      setShowWick(true);
       setExploding(false);
-    }, 700);
+    }, 520);
     setTimeout(() => setShaking(false), 350);
 
     setCandles((prev) => {
@@ -135,7 +137,7 @@ export default function ProductPage() {
         {
           open: last.close,
           close: baseClose,
-          high: baseClose * 1.03,
+          high: baseClose * 1.025,
           low: last.close * 0.997,
           review: "You just bought this!",
           user: "you",
@@ -153,10 +155,11 @@ export default function ProductPage() {
     if (i !== candles.length - 1) return c;
     const baseClose = c.open * animatedBoost;
     const finalClose = baseClose * (1 + pumpBoost);
+    const wickHigh = showWick ? finalClose * 1.03 : finalClose * 1.002;
     return {
       ...c,
       close: finalClose,
-      high: Math.max(c.high, finalClose * (exploding ? 1.04 : 1.005)),
+      high: Math.max(c.high, wickHigh),
     };
   });
 
