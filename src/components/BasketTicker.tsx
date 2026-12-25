@@ -12,18 +12,24 @@ export function BasketTicker() {
     const product = getProduct(item.productId);
     if (!product) return null;
     const price = getCurrentPrice(product) * item.quantity;
-    return `${product.name} x${item.quantity} · $${price.toFixed(2)}`;
+    return (
+      <span key={item.productId + item.color}>
+        {product.name} x{item.quantity} · <span className="text-green-400">${price.toFixed(2)}</span>
+      </span>
+    );
   }).filter(Boolean);
 
   if (displayItems.length === 0) return null;
 
-  const text = displayItems.join("   •   ");
-
   return (
     <div className="flex-1 overflow-hidden mx-4 relative h-6 flex items-center">
       <div className="absolute inset-0 flex items-center">
-        <div className="animate-ticker whitespace-nowrap text-sm opacity-80">
-          {text}   •   {text}   •   {text}
+        <div className="animate-ticker whitespace-nowrap text-sm opacity-80 flex items-center gap-6">
+          {displayItems}
+          <span className="opacity-40">•</span>
+          {displayItems}
+          <span className="opacity-40">•</span>
+          {displayItems}
         </div>
       </div>
       <div className="absolute right-0 top-0 bottom-0 w-16 bg-gradient-to-l from-black to-transparent pointer-events-none" />
