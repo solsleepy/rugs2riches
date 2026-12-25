@@ -15,8 +15,7 @@ function ProductRow({ product }: { product: Product }) {
   const price = getCurrentPrice(product);
   const remaining = product.stock - product.sold;
 
-  const handleMouseEnter = () => {
-    setHovered(true);
+  const updatePopupPos = () => {
     if (iconRef.current) {
       const rect = iconRef.current.getBoundingClientRect();
       setPopupPos({
@@ -26,13 +25,27 @@ function ProductRow({ product }: { product: Product }) {
     }
   };
 
+  const handleImageMouseEnter = () => {
+    setHovered(true);
+    updatePopupPos();
+  };
+
+  const handleImageClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setHovered((prev) => !prev);
+    updatePopupPos();
+  };
+
   return (
-    <div
-      className="flex items-center gap-3 px-3 py-4 hover:bg-white/[0.03] transition-colors relative group border-b border-black/40"
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={() => setHovered(false)}
-    >
-      <div ref={iconRef} className="relative w-12 h-12 flex-shrink-0 rounded-md p-[1.5px] bg-white">
+    <div className="flex items-center gap-3 px-3 py-4 hover:bg-white/[0.03] transition-colors relative group border-b border-black/40">
+      <div
+        ref={iconRef}
+        className="relative w-12 h-12 flex-shrink-0 rounded-md p-[1.5px] bg-white cursor-pointer"
+        onMouseEnter={handleImageMouseEnter}
+        onMouseLeave={() => setHovered(false)}
+        onClick={handleImageClick}
+      >
         <div className="w-full h-full bg-black rounded-[5px] overflow-hidden">
           <Image
             src={product.image}
@@ -101,7 +114,6 @@ function Column({ title, items, isNew, isHot }: { title: string; items: Product[
   const [colorFilter, setColorFilter] = useState("all");
   const [showFilters, setShowFilters] = useState(false);
 
-  // New Collection cycling
   const [newList, setNewList] = useState<Product[]>(items);
   const newListRef = useRef(items);
 
@@ -118,7 +130,7 @@ function Column({ title, items, isNew, isHot }: { title: string; items: Product[
       });
     };
     const schedule = () => {
-      const delay = 3000 + Math.random() * 5000; // 3-8s
+      const delay = 3000 + Math.random() * 5000;
       const id = setTimeout(() => {
         cycle();
         schedule();
@@ -129,30 +141,27 @@ function Column({ title, items, isNew, isHot }: { title: string; items: Product[
     return () => clearTimeout(id);
   }, [isNew]);
 
-  // Hot Items fluctuating
   const [hotList, setHotList] = useState<Product[]>(items);
   const viewsRef = useRef<Record<string, number>>({});
 
   useEffect(() => {
     if (!isHot) return;
-    // init views
     items.forEach((p) => {
       if (viewsRef.current[p.id] === undefined) viewsRef.current[p.id] = Math.floor(Math.random() * 50) + 10;
     });
 
     const updateHot = () => {
-      // increment random views
       items.forEach((p) => {
         if (Math.random() > 0.4) viewsRef.current[p.id] += Math.floor(Math.random() * 8) + 1;
       });
       const sorted = [...items].sort((a, b) => (viewsRef.current[b.id] || 0) - (viewsRef.current[a.id] || 0));
-      const count = 4 + Math.floor(Math.random() * 3); // 4,5, or 6
+      const count = 4 + Math.floor(Math.random() * 3);
       setHotList(sorted.slice(0, count));
     };
 
     updateHot();
     const schedule = () => {
-      const delay = 15000 + Math.random() * 45000; // 15s to 60s
+      const delay = 15000 + Math.random() * 45000;
       const id = setTimeout(() => {
         updateHot();
         schedule();
@@ -241,7 +250,7 @@ function Column({ title, items, isNew, isHot }: { title: string; items: Product[
 }
 
 export default function ShopPage() {
-  const newCol = products.filter((p) => p.category === "new" || true).slice(0, 6); // cycle a pool
+  const newCol = products.filter((p) => p.category === "new" || true).slice(0, 6);
   const hotPool = products;
   const bestSellers = products.filter((p) => p.category === "best-sellers");
 
