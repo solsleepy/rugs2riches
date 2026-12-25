@@ -94,6 +94,10 @@ body {
 }
 
 .candle-explode {
-  filter: drop-shadow(0 0 18px #00ff88) drop-shadow(0 0 30px #00ff88) !important;
-  transform-origin: center bottom;
+  filter: drop-shadow(0 0 40px #00ff88) drop-shadow(0 0 70px #00ff88) drop-shadow(0 0 100px #00ff66) !important;
+}
+
+.candle-explode rect {
+  fill: #66ffaa !important;
+  filter: drop-shadow(0 0 20px #00ff88) drop-shadow(0 0 40px #00ff88) !important;
 }
