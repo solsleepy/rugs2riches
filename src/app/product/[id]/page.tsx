@@ -56,8 +56,6 @@ function sineEase(t: number) {
   return 0.5 - 0.5 * Math.cos(Math.PI * t);
 }
 
-const PARTICLE_ANGLES = Array.from({ length: 12 }, (_, i) => (i / 12) * Math.PI * 2 - Math.PI / 2);
-
 export default function ProductPage() {
   const params = useParams();
   const id = params.id as string;
@@ -68,6 +66,7 @@ export default function ProductPage() {
   const [candles, setCandles] = useState<Candle[]>([]);
   const [showReview, setShowReview] = useState<string | null>(null);
   const [animatedBoost, setAnimatedBoost] = useState(1);
+  const [pumpBoost, setPumpBoost] = useState(0);
   const [exploding, setExploding] = useState(false);
   const [shaking, setShaking] = useState(false);
   const animRef = useRef<number | null>(null);
@@ -96,17 +95,12 @@ export default function ProductPage() {
       const eased = sineEase(t);
       const current = startBoost.current + (targetBoost.current - startBoost.current) * eased;
       setAnimatedBoost(current);
-      if (t < 1) {
-        animRef.current = requestAnimationFrame(animate);
-      }
+      if (t < 1) animRef.current = requestAnimationFrame(animate);
     };
 
     if (animRef.current) cancelAnimationFrame(animRef.current);
     animRef.current = requestAnimationFrame(animate);
-
-    return () => {
-      if (animRef.current) cancelAnimationFrame(animRef.current);
-    };
+    return () => { if (animRef.current) cancelAnimationFrame(animRef.current); };
   }, [qty]);
 
   if (!product) return <div className="p-8">Product not found. <Link href="/shop">Back to shop</Link></div>;
@@ -123,19 +117,25 @@ export default function ProductPage() {
 
     setExploding(true);
     setShaking(true);
-    setTimeout(() => setExploding(false), 700);
+
+    // Pump higher briefly then settle leaving wick
+    setPumpBoost(0.025);
+    setTimeout(() => setPumpBoost(0.008), 280);
+    setTimeout(() => {
+      setPumpBoost(0);
+      setExploding(false);
+    }, 700);
     setTimeout(() => setShaking(false), 350);
 
     setCandles((prev) => {
       const last = prev[prev.length - 1] || { close: currentPrice };
-      const boost = 1 + 0.004 * qty;
-      const newClose = last.close * boost;
+      const baseClose = last.close * (1 + 0.004 * qty);
       return [
         ...prev.slice(-13),
         {
           open: last.close,
-          close: newClose,
-          high: newClose * 1.008,
+          close: baseClose,
+          high: baseClose * 1.03,
           low: last.close * 0.997,
           review: "You just bought this!",
           user: "you",
@@ -151,11 +151,12 @@ export default function ProductPage() {
 
   const displayCandles = candles.map((c, i) => {
     if (i !== candles.length - 1) return c;
-    const newClose = c.open * animatedBoost;
+    const baseClose = c.open * animatedBoost;
+    const finalClose = baseClose * (1 + pumpBoost);
     return {
       ...c,
-      close: newClose,
-      high: Math.max(c.high, newClose * 1.01),
+      close: finalClose,
+      high: Math.max(c.high, finalClose * (exploding ? 1.04 : 1.005)),
     };
   });
 
@@ -239,21 +240,20 @@ export default function ProductPage() {
                       strokeWidth={exploding && isLast ? 4 : 2}
                       rx="2"
                     />
-                    {isLast && exploding && PARTICLE_ANGLES.map((angle, pi) => {
-                      const dist = 40 + Math.random() * 50;
-                      const tx = Math.cos(angle) * dist;
-                      const ty = Math.sin(angle) * dist - 20;
+                    {isLast && exploding && Array.from({ length: 10 }).map((_, pi) => {
+                      const spread = (pi - 4.5) * 8;
+                      const rise = - (50 + Math.random() * 60);
                       return (
                         <circle
                           key={pi}
-                          cx={x + 15}
+                          cx={x + 15 + spread * 0.3}
                           cy={topY}
-                          r={2 + Math.random() * 2.5}
+                          r={2 + Math.random() * 2}
                           fill="#00ff88"
                           className="particle"
                           style={{
-                            "--tx": `${tx}px`,
-                            "--ty": `${ty}px`,
+                            "--tx": `${spread}px`,
+                            "--ty": `${rise}px`,
                           } as React.CSSProperties}
                         />
                       );
