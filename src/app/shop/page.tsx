@@ -15,8 +15,12 @@ function ProductRow({ product }: { product: Product }) {
   const [showDesc, setShowDesc] = useState(false);
   const [popupPos, setPopupPos] = useState({ top: 0, left: 0 });
   const [descPos, setDescPos] = useState({ top: 0, left: 0 });
+  const [shaking, setShaking] = useState(false);
+  const [bursting, setBursting] = useState(false);
+  const [burstKey, setBurstKey] = useState(0);
   const iconRef = useRef<HTMLDivElement>(null);
   const descRef = useRef<HTMLDivElement>(null);
+  const buyRef = useRef<HTMLButtonElement>(null);
   const price = getCurrentPrice(product);
   const remaining = product.stock - product.sold;
 
@@ -71,6 +75,16 @@ function ProductRow({ product }: { product: Product }) {
     if (next) requestAnimationFrame(updateDescPos);
   };
 
+  const handleBuy = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    addItem(product.id, product.colors[0].name);
+    setShaking(true);
+    setBursting(true);
+    setBurstKey((k) => k + 1);
+    setTimeout(() => setShaking(false), 350);
+    setTimeout(() => setBursting(false), 600);
+  };
+
   useEffect(() => {
     if (!showDesc) return;
     const handleClickOutside = (e: MouseEvent | TouchEvent) => {
@@ -103,8 +117,35 @@ function ProductRow({ product }: { product: Product }) {
     document.body
   ) : null;
 
+  const burstParticles = bursting && typeof document !== "undefined" ? createPortal(
+    <div className="fixed inset-0 pointer-events-none z-[9997]" key={burstKey}>
+      {Array.from({ length: 16 }).map((_, i) => {
+        const angle = (i / 16) * Math.PI * 2;
+        const dist = 40 + Math.random() * 50;
+        const tx = Math.cos(angle) * dist;
+        const ty = Math.sin(angle) * dist;
+        const rect = buyRef.current?.getBoundingClientRect();
+        const left = rect ? rect.left + rect.width / 2 : 0;
+        const top = rect ? rect.top + rect.height / 2 : 0;
+        return (
+          <div
+            key={i}
+            className="burst-particle"
+            style={{
+              left,
+              top,
+              "--tx": `${tx}px`,
+              "--ty": `${ty}px`,
+            } as React.CSSProperties}
+          />
+        );
+      })}
+    </div>,
+    document.body
+  ) : null;
+
   return (
-    <div className="flex items-center gap-3 md:gap-3 px-3 py-5 md:py-4 hover:bg-white/[0.03] transition-colors relative group border-b border-black/40">
+    <div className={`flex items-center gap-3 md:gap-3 px-3 py-5 md:py-4 hover:bg-white/[0.03] transition-colors relative group border-b border-black/40 ${shaking ? "shake" : ""}`}>
       <div
         ref={iconRef}
         className="relative w-16 h-16 md:w-12 md:h-12 flex-shrink-0 rounded-md p-[1.5px] bg-white cursor-pointer"
@@ -172,13 +213,15 @@ function ProductRow({ product }: { product: Product }) {
       </div>
 
       {descPopup}
+      {burstParticles}
 
       <div className="flex flex-col items-end gap-1.5 text-xs tabular-nums">
         <div className="font-semibold text-green-400 text-sm md:text-sm">${price.toFixed(2)}</div>
         <div className="opacity-40 text-[10px]">{remaining} left</div>
         <button
-          onClick={() => addItem(product.id, product.colors[0].name)}
-          className="px-3 py-1.5 md:py-1 text-[11px] rough-border hover:bg-green-500/20 transition-colors"
+          ref={buyRef}
+          onClick={handleBuy}
+          className="px-3 py-1.5 md:py-1 text-[11px] rough-border buy-glow transition-all"
         >
           Buy
         </button>
