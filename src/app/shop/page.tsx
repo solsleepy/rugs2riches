@@ -12,32 +12,39 @@ function ProductRow({ product }: { product: Product }) {
   const [colorHover, setColorHover] = useState<string | null>(null);
   const price = getCurrentPrice(product);
   const remaining = product.stock - product.sold;
+  const accent = product.colors[0]?.hex || "#00ff88";
 
   return (
     <div
-      className="flex items-center gap-3 px-3 py-2 hover:bg-white/[0.03] transition-colors relative group"
+      className="flex items-center gap-3 px-3 py-2.5 hover:bg-white/[0.03] transition-colors relative group border-b border-black/40"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      <div className="relative w-10 h-10 flex-shrink-0">
-        <Image
-          src={product.image}
-          alt={product.name}
-          width={40}
-          height={40}
-          className="object-contain w-full h-full"
-          unoptimized
-        />
+      <div className="relative w-10 h-10 flex-shrink-0 rounded-md p-[1.5px]" style={{ background: accent }}>
+        <div className="w-full h-full bg-black rounded-[5px] overflow-hidden">
+          <Image
+            src={product.image}
+            alt={product.name}
+            width={40}
+            height={40}
+            className="object-contain w-full h-full"
+            unoptimized
+          />
+        </div>
         {hovered && (
           <div className="absolute z-50 left-12 top-1/2 -translate-y-1/2 w-36 h-36 pointer-events-none animate-in fade-in zoom-in-95 duration-150">
-            <Image
-              src={product.image}
-              alt={product.name}
-              width={144}
-              height={144}
-              className="object-contain w-full h-full drop-shadow-2xl rounded-lg"
-              unoptimized
-            />
+            <div className="w-full h-full rounded-lg p-[2px]" style={{ background: accent }}>
+              <div className="w-full h-full bg-black rounded-md overflow-hidden">
+                <Image
+                  src={product.image}
+                  alt={product.name}
+                  width={144}
+                  height={144}
+                  className="object-contain w-full h-full drop-shadow-2xl"
+                  unoptimized
+                />
+              </div>
+            </div>
           </div>
         )}
       </div>
@@ -141,7 +148,7 @@ function Column({ title, items }: { title: string; items: Product[] }) {
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto divide-y divide-white/[0.03]">
+      <div className="flex-1 overflow-y-auto bg-black/20">
         {filtered.length === 0 ? (
           <div className="p-6 text-center text-sm opacity-40">No items match filters</div>
         ) : (
