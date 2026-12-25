@@ -11,8 +11,10 @@ function ProductRow({ product }: { product: Product }) {
   const { addItem } = useBasket();
   const [hovered, setHovered] = useState(false);
   const [colorHover, setColorHover] = useState<string | null>(null);
+  const [showDesc, setShowDesc] = useState(false);
   const [popupPos, setPopupPos] = useState({ top: 0, left: 0 });
   const iconRef = useRef<HTMLDivElement>(null);
+  const descRef = useRef<HTMLDivElement>(null);
   const price = getCurrentPrice(product);
   const remaining = product.stock - product.sold;
 
@@ -36,6 +38,14 @@ function ProductRow({ product }: { product: Product }) {
     e.stopPropagation();
     setHovered((prev) => !prev);
     updatePopupPos();
+  };
+
+  const handleDescEnter = () => setShowDesc(true);
+  const handleDescLeave = () => setShowDesc(false);
+  const handleDescClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setShowDesc((prev) => !prev);
   };
 
   return (
@@ -94,8 +104,24 @@ function ProductRow({ product }: { product: Product }) {
             />
           ))}
           {colorHover && <span className="text-xs ml-1 opacity-60">{colorHover}</span>}
+          <div
+            ref={descRef}
+            className="ml-1 w-4 h-4 flex items-center justify-center text-[10px] border border-white/30 rounded-full cursor-pointer opacity-60 hover:opacity-100"
+            onMouseEnter={handleDescEnter}
+            onMouseLeave={handleDescLeave}
+            onClick={handleDescClick}
+          >
+            i
+          </div>
         </div>
       </div>
+
+      {showDesc && (
+        <div className="absolute left-20 top-full mt-1 z-50 max-w-xs bg-zinc-900/95 backdrop-blur-md rough-border p-3 text-xs shadow-xl pointer-events-none">
+          {product.description}
+        </div>
+      )}
+
       <div className="flex flex-col items-end gap-1.5 text-xs tabular-nums">
         <div className="font-semibold text-green-400 text-sm md:text-sm">${price.toFixed(2)}</div>
         <div className="opacity-40 text-[10px]">{remaining} left</div>
