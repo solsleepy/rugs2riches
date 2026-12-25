@@ -243,7 +243,6 @@ export default function ProductPage() {
                 const topY = Math.min(yHigh, yBody);
                 return (
                   <g key={i} className={isLast && exploding ? "candle-explode" : ""}>
-                    {/* Lower wick / full wick line */}
                     <line
                       x1={x + 15}
                       y1={isLast ? yHigh : yHigh}
@@ -253,7 +252,6 @@ export default function ProductPage() {
                       strokeWidth={isLast ? (exploding ? 5 : 3) : 2}
                       strokeLinecap="round"
                     />
-                    {/* Separate upper wick that stays at peak for the last candle */}
                     {isLast && peakBoost > 0.001 && (
                       <line
                         x1={x + 15}
@@ -275,13 +273,13 @@ export default function ProductPage() {
                       strokeWidth={exploding && isLast ? 4 : 2}
                       rx="2"
                     />
-                    {isLast && exploding && Array.from({ length: 10 }).map((_, pi) => {
-                      const spread = (pi - 4.5) * 8;
-                      const rise = - (50 + Math.random() * 60);
+                    {isLast && exploding && Array.from({ length: 12 }).map((_, pi) => {
+                      const spread = (pi - 5.5) * 3;
+                      const rise = - (70 + Math.random() * 50);
                       return (
                         <circle
                           key={pi}
-                          cx={x + 15 + spread * 0.3}
+                          cx={x + 15 + spread * 0.4}
                           cy={topY}
                           r={2 + Math.random() * 2}
                           fill="#00ff88"
