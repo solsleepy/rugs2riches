@@ -56,6 +56,8 @@ function sineEase(t: number) {
   return 0.5 - 0.5 * Math.cos(Math.PI * t);
 }
 
+const PARTICLE_ANGLES = Array.from({ length: 12 }, (_, i) => (i / 12) * Math.PI * 2 - Math.PI / 2);
+
 export default function ProductPage() {
   const params = useParams();
   const id = params.id as string;
@@ -215,6 +217,7 @@ export default function ProductPage() {
                 const isGreen = c.close >= c.open;
                 const candleH = Math.max(Math.abs(yClose - yOpen), 3);
                 const yBody = Math.min(yOpen, yClose);
+                const topY = Math.min(yHigh, yBody);
                 return (
                   <g key={i} className={isLast && exploding ? "candle-explode" : ""}>
                     <line
@@ -236,6 +239,25 @@ export default function ProductPage() {
                       strokeWidth={exploding && isLast ? 4 : 2}
                       rx="2"
                     />
+                    {isLast && exploding && PARTICLE_ANGLES.map((angle, pi) => {
+                      const dist = 40 + Math.random() * 50;
+                      const tx = Math.cos(angle) * dist;
+                      const ty = Math.sin(angle) * dist - 20;
+                      return (
+                        <circle
+                          key={pi}
+                          cx={x + 15}
+                          cy={topY}
+                          r={2 + Math.random() * 2.5}
+                          fill="#00ff88"
+                          className="particle"
+                          style={{
+                            "--tx": `${tx}px`,
+                            "--ty": `${ty}px`,
+                          } as React.CSSProperties}
+                        />
+                      );
+                    })}
                     {c.user && (
                       <g>
                         <circle
