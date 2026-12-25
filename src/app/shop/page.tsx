@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { products, getCurrentPrice, Product } from "@/lib/products";
@@ -12,7 +12,6 @@ function ProductRow({ product }: { product: Product }) {
   const [colorHover, setColorHover] = useState<string | null>(null);
   const price = getCurrentPrice(product);
   const remaining = product.stock - product.sold;
-  const accent = product.colors[0]?.hex || "#00ff88";
 
   return (
     <div
@@ -20,7 +19,7 @@ function ProductRow({ product }: { product: Product }) {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      <div className="relative w-10 h-10 flex-shrink-0 rounded-md p-[1.5px]" style={{ background: accent }}>
+      <div className="relative w-10 h-10 flex-shrink-0 rounded-md p-[1.5px] bg-white">
         <div className="w-full h-full bg-black rounded-[5px] overflow-hidden">
           <Image
             src={product.image}
@@ -33,7 +32,7 @@ function ProductRow({ product }: { product: Product }) {
         </div>
         {hovered && (
           <div className="absolute z-50 left-12 top-1/2 -translate-y-1/2 w-36 h-36 pointer-events-none animate-in fade-in zoom-in-95 duration-150">
-            <div className="w-full h-full rounded-lg p-[2px]" style={{ background: accent }}>
+            <div className="w-full h-full rounded-lg p-[2px] bg-white">
               <div className="w-full h-full bg-black rounded-md overflow-hidden">
                 <Image
                   src={product.image}
@@ -79,12 +78,76 @@ function ProductRow({ product }: { product: Product }) {
   );
 }
 
-function Column({ title, items }: { title: string; items: Product[] }) {
+function Column({ title, items, isNew, isHot }: { title: string; items: Product[]; isNew?: boolean; isHot?: boolean }) {
   const [typeFilter, setTypeFilter] = useState("all");
   const [colorFilter, setColorFilter] = useState("all");
   const [showFilters, setShowFilters] = useState(false);
 
-  const filtered = items.filter((p) => {
+  // New Collection cycling
+  const [newList, setNewList] = useState<Product[]>(items);
+  const newListRef = useRef(items);
+
+  useEffect(() => {
+    if (!isNew) return;
+    const cycle = () => {
+      setNewList((prev) => {
+        if (prev.length === 0) return prev;
+        const next = [...prev];
+        const last = next.pop()!;
+        next.unshift(last);
+        newListRef.current = next;
+        return next;
+      });
+    };
+    const schedule = () => {
+      const delay = 3000 + Math.random() * 5000; // 3-8s
+      const id = setTimeout(() => {
+        cycle();
+        schedule();
+      }, delay);
+      return id;
+    };
+    const id = schedule();
+    return () => clearTimeout(id);
+  }, [isNew]);
+
+  // Hot Items fluctuating
+  const [hotList, setHotList] = useState<Product[]>(items);
+  const viewsRef = useRef<Record<string, number>>({});
+
+  useEffect(() => {
+    if (!isHot) return;
+    // init views
+    items.forEach((p) => {
+      if (viewsRef.current[p.id] === undefined) viewsRef.current[p.id] = Math.floor(Math.random() * 50) + 10;
+    });
+
+    const updateHot = () => {
+      // increment random views
+      items.forEach((p) => {
+        if (Math.random() > 0.4) viewsRef.current[p.id] += Math.floor(Math.random() * 8) + 1;
+      });
+      const sorted = [...items].sort((a, b) => (viewsRef.current[b.id] || 0) - (viewsRef.current[a.id] || 0));
+      const count = 4 + Math.floor(Math.random() * 3); // 4,5, or 6
+      setHotList(sorted.slice(0, count));
+    };
+
+    updateHot();
+    const schedule = () => {
+      const delay = 15000 + Math.random() * 45000; // 15s to 60s
+      const id = setTimeout(() => {
+        updateHot();
+        schedule();
+      }, delay);
+      return id;
+    };
+    const id = schedule();
+    return () => clearTimeout(id);
+  }, [isHot, items]);
+
+  const baseItems = isNew ? newList : isHot ? hotList : items;
+
+  const filtered = baseItems.filter((p) => {
     if (typeFilter !== "all" && p.type !== typeFilter) return false;
     if (colorFilter !== "all" && !p.colors.some((c) => c.name.toLowerCase().includes(colorFilter))) return false;
     return true;
@@ -152,7 +215,7 @@ function Column({ title, items }: { title: string; items: Product[] }) {
         {filtered.length === 0 ? (
           <div className="p-6 text-center text-sm opacity-40">No items match filters</div>
         ) : (
-          filtered.map((p) => <ProductRow key={p.id} product={p} />)
+          filtered.map((p) => <ProductRow key={p.id + (isNew ? newList[0]?.id : '')} product={p} />)
         )}
       </div>
     </div>
@@ -160,8 +223,8 @@ function Column({ title, items }: { title: string; items: Product[] }) {
 }
 
 export default function ShopPage() {
-  const newCol = products.filter((p) => p.category === "new");
-  const bestPrice = products.filter((p) => p.category === "best-price");
+  const newCol = products.filter((p) => p.category === "new" || true).slice(0, 6); // cycle a pool
+  const hotPool = products;
   const bestSellers = products.filter((p) => p.category === "best-sellers");
 
   return (
@@ -176,8 +239,8 @@ export default function ShopPage() {
       </header>
 
       <div className="flex-1 flex gap-3 p-3 md:p-4 overflow-x-auto w-full max-w-[1600px] mx-auto">
-        <Column title="New Collection" items={newCol} />
-        <Column title="Best Price" items={bestPrice} />
+        <Column title="New Collection" items={newCol} isNew />
+        <Column title="Hot Items" items={hotPool} isHot />
         <Column title="Best Sellers" items={bestSellers} />
       </div>
     </div>
