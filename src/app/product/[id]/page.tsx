@@ -117,10 +117,11 @@ export default function ProductPage() {
     addItem(product.id, selectedColor, qty);
     playTone(520, 0.15, "square");
     playTone(780, 0.12, "sine");
+    playTone(1040, 0.1, "triangle");
 
     setExploding(true);
     setShaking(true);
-    setTimeout(() => setExploding(false), 450);
+    setTimeout(() => setExploding(false), 700);
     setTimeout(() => setShaking(false), 350);
 
     setCandles((prev) => {
@@ -222,7 +223,7 @@ export default function ProductPage() {
                       x2={x + 15}
                       y2={yLow}
                       stroke={isGreen ? "#00ff88" : "#ff3355"}
-                      strokeWidth={isLast ? 3 : 2}
+                      strokeWidth={isLast ? (exploding ? 5 : 3) : 2}
                       strokeLinecap="round"
                     />
                     <rect
@@ -230,11 +231,10 @@ export default function ProductPage() {
                       y={yBody}
                       width="30"
                       height={candleH}
-                      fill={isGreen ? "#00ff88" : "#ff3355"}
+                      fill={isGreen ? (exploding && isLast ? "#aaffcc" : "#00ff88") : "#ff3355"}
                       stroke={isGreen ? "#00cc66" : "#cc2244"}
-                      strokeWidth="2"
+                      strokeWidth={exploding && isLast ? 4 : 2}
                       rx="2"
-                      style={{ filter: isLast && (qty > 1 || exploding) ? "drop-shadow(0 0 8px #00ff88)" : "none" }}
                     />
                     {c.user && (
                       <g>
