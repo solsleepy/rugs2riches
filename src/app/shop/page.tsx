@@ -15,6 +15,7 @@ function ProductRow({ product }: { product: Product }) {
   const [popupPos, setPopupPos] = useState({ top: 0, left: 0 });
   const iconRef = useRef<HTMLDivElement>(null);
   const descRef = useRef<HTMLDivElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
   const price = getCurrentPrice(product);
   const remaining = product.stock - product.sold;
 
@@ -40,13 +41,33 @@ function ProductRow({ product }: { product: Product }) {
     updatePopupPos();
   };
 
-  const handleDescEnter = () => setShowDesc(true);
-  const handleDescLeave = () => setShowDesc(false);
+  const handleDescEnter = () => {
+    if (window.innerWidth >= 768) setShowDesc(true);
+  };
+  const handleDescLeave = () => {
+    if (window.innerWidth >= 768) setShowDesc(false);
+  };
   const handleDescClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setShowDesc((prev) => !prev);
   };
+
+  useEffect(() => {
+    if (!showDesc) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        descRef.current &&
+        !descRef.current.contains(e.target as Node) &&
+        popupRef.current &&
+        !popupRef.current.contains(e.target as Node)
+      ) {
+        setShowDesc(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [showDesc]);
 
   return (
     <div className="flex items-center gap-3 md:gap-3 px-3 py-5 md:py-4 hover:bg-white/[0.03] transition-colors relative group border-b border-black/40">
@@ -117,8 +138,12 @@ function ProductRow({ product }: { product: Product }) {
       </div>
 
       {showDesc && (
-        <div className="absolute left-20 top-full mt-1 z-50 max-w-xs bg-zinc-900/95 backdrop-blur-md rough-border p-3 text-xs shadow-xl pointer-events-none">
-          {product.description}
+        <div
+          ref={popupRef}
+          className="absolute left-20 top-full mt-1 z-50 w-48 md:w-56 bg-zinc-900/95 backdrop-blur-md rough-border p-3 text-xs shadow-xl"
+        >
+          <div className="font-marker text-sm mb-1 text-green-400">{product.name}</div>
+          <p className="leading-relaxed">{product.description}</p>
         </div>
       )}
 
