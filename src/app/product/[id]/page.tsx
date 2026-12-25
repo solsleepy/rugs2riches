@@ -305,16 +305,16 @@ export default function ProductPage() {
 
               {exploding && (
                 <div className="absolute inset-0 pointer-events-none overflow-hidden" key={particleKey}>
-                  {Array.from({ length: 12 }).map((_, pi) => {
-                    const offset = (pi - 5.5) * 2;
+                  {Array.from({ length: 14 }).map((_, pi) => {
+                    const offset = (Math.random() - 0.5) * 36;
                     return (
                       <div
                         key={pi}
                         className="particle"
                         style={{
                           left: `calc(${lastCandleCenterPercent}% + ${offset}px - 3.5px)`,
-                          top: "18%",
-                          animationDelay: `${pi * 0.015}s`,
+                          top: "16%",
+                          animationDelay: `${pi * 0.012}s`,
                         }}
                       />
                     );
