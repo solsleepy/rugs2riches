@@ -81,7 +81,6 @@ function ProductRow({ product }: { product: Product }) {
         setShowDesc(false);
       }
     };
-    // Delay so the opening click doesn't immediately close it
     const timer = setTimeout(() => {
       document.addEventListener("mousedown", handleClickOutside);
       document.addEventListener("touchstart", handleClickOutside);
@@ -193,6 +192,8 @@ function ProductRow({ product }: { product: Product }) {
 function Column({ title, items, isNew, isHot }: { title: string; items: Product[]; isNew?: boolean; isHot?: boolean }) {
   const [typeFilter, setTypeFilter] = useState("all");
   const [colorFilter, setColorFilter] = useState("all");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
   const [showFilters, setShowFilters] = useState(false);
 
   const [newList, setNewList] = useState<Product[]>(items);
@@ -258,6 +259,9 @@ function Column({ title, items, isNew, isHot }: { title: string; items: Product[
   const filtered = baseItems.filter((p) => {
     if (typeFilter !== "all" && p.type !== typeFilter) return false;
     if (colorFilter !== "all" && !p.colors.some((c) => c.name.toLowerCase().includes(colorFilter))) return false;
+    const price = getCurrentPrice(p);
+    if (minPrice && price < parseFloat(minPrice)) return false;
+    if (maxPrice && price > parseFloat(maxPrice)) return false;
     return true;
   });
 
@@ -308,6 +312,25 @@ function Column({ title, items, isNew, isHot }: { title: string; items: Product[
                 <option value="red">Red</option>
                 <option value="white">White</option>
               </select>
+            </div>
+            <div>
+              <label className="block mb-1 text-xs opacity-60">Price</label>
+              <div className="flex gap-2">
+                <input
+                  type="number"
+                  placeholder="Min"
+                  value={minPrice}
+                  onChange={(e) => setMinPrice(e.target.value)}
+                  className="w-full bg-black/70 border border-white/15 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-green-400/50"
+                />
+                <input
+                  type="number"
+                  placeholder="Max"
+                  value={maxPrice}
+                  onChange={(e) => setMaxPrice(e.target.value)}
+                  className="w-full bg-black/70 border border-white/15 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-green-400/50"
+                />
+              </div>
             </div>
             <button
               onClick={() => setShowFilters(false)}
