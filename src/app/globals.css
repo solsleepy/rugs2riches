@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Permanent+Marker&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Patrick+Hand:wght@400&family=Caveat:wght@400;700&display=swap');
 
 :root {
   --background: #0a0a0a;
@@ -12,15 +12,15 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: 'Caveat', cursive;
-  --font-marker: 'Permanent Marker', cursive;
+  --font-sans: 'Patrick Hand', cursive;
+  --font-marker: 'Caveat', cursive;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: 'Caveat', cursive;
-  font-size: 1.1rem;
+  font-family: 'Patrick Hand', cursive;
+  font-size: 1.15rem;
 }
 
 .rough-border {
@@ -38,7 +38,6 @@ body {
   border-radius: inherit;
   border-image: none;
   pointer-events: none;
-  /* Irregular paint-like edge via clip or multiple shadows */
   box-shadow: 
     3px 2px 0 #fff,
     -2px 4px 0 rgba(255,255,255,0.7),
