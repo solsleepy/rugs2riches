@@ -254,6 +254,8 @@ export default function ShopPage() {
   const hotPool = products;
   const bestSellers = products.filter((p) => p.category === "best-sellers");
 
+  const [activeTab, setActiveTab] = useState<"new" | "hot" | "best">("new");
+
   return (
     <div className="min-h-screen flex flex-col bg-black">
       <header className="flex items-center justify-between px-6 py-3 border-b border-white/5">
@@ -265,10 +267,40 @@ export default function ShopPage() {
         </Link>
       </header>
 
-      <div className="flex-1 flex gap-3 p-3 md:p-4 overflow-x-auto w-full max-w-[1600px] mx-auto">
+      {/* Mobile tabs */}
+      <div className="md:hidden flex border-b border-white/10">
+        <button
+          onClick={() => setActiveTab("new")}
+          className={`flex-1 py-3 text-sm font-marker ${activeTab === "new" ? "text-green-400 border-b-2 border-green-400" : "opacity-60"}`}
+        >
+          New Collection
+        </button>
+        <button
+          onClick={() => setActiveTab("hot")}
+          className={`flex-1 py-3 text-sm font-marker ${activeTab === "hot" ? "text-green-400 border-b-2 border-green-400" : "opacity-60"}`}
+        >
+          Hot Items
+        </button>
+        <button
+          onClick={() => setActiveTab("best")}
+          className={`flex-1 py-3 text-sm font-marker ${activeTab === "best" ? "text-green-400 border-b-2 border-green-400" : "opacity-60"}`}
+        >
+          Best Sellers
+        </button>
+      </div>
+
+      {/* Desktop: side by side */}
+      <div className="hidden md:flex flex-1 gap-3 p-4 overflow-x-auto w-full max-w-[1600px] mx-auto">
         <Column title="New Collection" items={newCol} isNew />
         <Column title="Hot Items" items={hotPool} isHot />
         <Column title="Best Sellers" items={bestSellers} />
+      </div>
+
+      {/* Mobile: single column based on tab */}
+      <div className="md:hidden flex-1 p-3">
+        {activeTab === "new" && <Column title="New Collection" items={newCol} isNew />}
+        {activeTab === "hot" && <Column title="Hot Items" items={hotPool} isHot />}
+        {activeTab === "best" && <Column title="Best Sellers" items={bestSellers} />}
       </div>
     </div>
   );
