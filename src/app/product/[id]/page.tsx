@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -12,7 +12,7 @@ type Candle = { open: number; close: number; high: number; low: number; review?:
 function generateCandles(base: number, sold: number): Candle[] {
   const candles: Candle[] = [];
   let price = base * 0.95;
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 18; i++) {
     const change = (Math.random() - 0.4) * base * 0.02;
     const open = price;
     const close = Math.max(base * 0.8, price + change);
@@ -21,7 +21,7 @@ function generateCandles(base: number, sold: number): Candle[] {
     candles.push({ open, close, high, low });
     price = close;
   }
-  for (let i = 0; i < Math.min(sold, 5); i++) {
+  for (let i = 0; i < Math.min(sold, 4); i++) {
     const last = candles[candles.length - 1];
     const close = last.close * 1.005;
     candles.push({
@@ -33,7 +33,23 @@ function generateCandles(base: number, sold: number): Candle[] {
       user: ["trader1", "diamondhands", "rugpuller"][i % 3],
     });
   }
-  return candles.slice(-15);
+  return candles.slice(-14);
+}
+
+function playTone(freq: number, duration = 0.08, type: OscillatorType = "sine") {
+  try {
+    const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + duration);
+  } catch {}
 }
 
 export default function ProductPage() {
@@ -45,6 +61,8 @@ export default function ProductPage() {
   const [selectedColor, setSelectedColor] = useState(product?.colors[0].name || "");
   const [candles, setCandles] = useState<Candle[]>([]);
   const [showReview, setShowReview] = useState<string | null>(null);
+  const [candleScale, setCandleScale] = useState(1);
+  const animRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (product) {
@@ -52,6 +70,14 @@ export default function ProductPage() {
       setSelectedColor(product.colors[0].name);
     }
   }, [product]);
+
+  useEffect(() => {
+    // Animate candle scale when qty changes
+    const target = 1 + (qty - 1) * 0.35;
+    setCandleScale(target);
+    if (qty > 1) playTone(440 + qty * 40, 0.1, "triangle");
+    else if (qty === 1) playTone(320, 0.08, "sine");
+  }, [qty]);
 
   if (!product) return <div className="p-8">Product not found. <Link href="/shop">Back to shop</Link></div>;
 
@@ -61,16 +87,18 @@ export default function ProductPage() {
 
   const addToBasket = () => {
     addItem(product.id, selectedColor, qty);
+    playTone(520, 0.15, "square");
     setCandles((prev) => {
       const last = prev[prev.length - 1] || { close: currentPrice };
-      const newClose = last.close * (1 + 0.002 * qty);
+      const boost = 1 + 0.004 * qty;
+      const newClose = last.close * boost;
       return [
-        ...prev.slice(-14),
+        ...prev.slice(-13),
         {
           open: last.close,
           close: newClose,
-          high: newClose * 1.003,
-          low: last.close * 0.999,
+          high: newClose * 1.008,
+          low: last.close * 0.997,
           review: "You just bought this!",
           user: "you",
         },
@@ -78,11 +106,16 @@ export default function ProductPage() {
     });
   };
 
-  const maxP = Math.max(...candles.map((c) => c.high), currentPrice);
-  const minP = Math.min(...candles.map((c) => c.low), currentPrice);
+  const changeQty = (delta: number) => {
+    const next = Math.max(1, qty + delta);
+    setQty(next);
+  };
+
+  const maxP = Math.max(...candles.map((c) => c.high), currentPrice) * 1.05;
+  const minP = Math.min(...candles.map((c) => c.low), currentPrice) * 0.95;
   const range = maxP - minP || 1;
   const w = 600;
-  const h = 300;
+  const h = 280;
 
   return (
     <div className="min-h-screen p-4 md:p-8">
@@ -96,7 +129,7 @@ export default function ProductPage() {
       <div className="flex flex-col lg:flex-row gap-8">
         <div className="flex-1">
           <div className="relative w-full aspect-square max-w-md rough-border overflow-hidden">
-            <Image src={product.image} alt={product.name} fill className="object-contain p-4" />
+            <Image src={product.image} alt={product.name} fill className="object-contain p-4" unoptimized />
           </div>
           <h1 className="text-4xl font-marker mt-4">{product.name}</h1>
           <p className="mt-2 opacity-80">{product.description}</p>
@@ -127,26 +160,38 @@ export default function ProductPage() {
 
             <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-64 mt-4">
               {candles.map((c, i) => {
+                const isLast = i === candles.length - 1;
+                const scale = isLast ? candleScale : 1;
                 const x = (i / candles.length) * w + 10;
                 const yOpen = h - ((c.open - minP) / range) * h;
                 const yClose = h - ((c.close - minP) / range) * h;
                 const yHigh = h - ((c.high - minP) / range) * h;
                 const yLow = h - ((c.low - minP) / range) * h;
                 const isGreen = c.close >= c.open;
-                const candleH = Math.abs(yClose - yOpen) || 2;
-                const yBody = Math.min(yOpen, yClose);
+                let candleH = Math.abs(yClose - yOpen) || 4;
+                if (isLast) candleH *= scale;
+                const yBody = Math.min(yOpen, yClose) - (isLast && scale > 1 ? (candleH - Math.abs(yClose - yOpen)) / 2 : 0);
                 return (
-                  <g key={i}>
-                    <line x1={x + 15} y1={yHigh} x2={x + 15} y2={yLow} stroke={isGreen ? "#00ff88" : "#ff3355"} strokeWidth="2" strokeLinecap="round" />
+                  <g key={i} style={{ transition: isLast ? "all 0.25s ease-out" : "none" }}>
+                    <line
+                      x1={x + 15}
+                      y1={isLast ? yHigh - (candleH * (scale - 1)) * 0.3 : yHigh}
+                      x2={x + 15}
+                      y2={yLow}
+                      stroke={isGreen ? "#00ff88" : "#ff3355"}
+                      strokeWidth={isLast ? 3 : 2}
+                      strokeLinecap="round"
+                    />
                     <rect
                       x={x}
                       y={yBody}
                       width="30"
-                      height={candleH}
+                      height={Math.max(candleH, 3)}
                       fill={isGreen ? "#00ff88" : "#ff3355"}
                       stroke={isGreen ? "#00cc66" : "#cc2244"}
                       strokeWidth="2"
                       rx="2"
+                      style={{ filter: isLast && scale > 1.2 ? "drop-shadow(0 0 6px #00ff88)" : "none" }}
                     />
                     {c.user && (
                       <g>
@@ -177,9 +222,9 @@ export default function ProductPage() {
 
           <div className="mt-6 flex items-center gap-4">
             <div className="flex items-center gap-2">
-              <button onClick={() => setQty(Math.max(1, qty - 1))} className="rough-border px-3 py-1">-</button>
+              <button onClick={() => changeQty(-1)} className="rough-border px-3 py-1 text-xl">-</button>
               <span className="text-2xl w-12 text-center">{qty}</span>
-              <button onClick={() => setQty(qty + 1)} className="rough-border px-3 py-1">+</button>
+              <button onClick={() => changeQty(1)} className="rough-border px-3 py-1 text-xl">+</button>
             </div>
             <div className="text-2xl font-bold">${displayPrice.toFixed(2)}</div>
             <button
