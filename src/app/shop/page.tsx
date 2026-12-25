@@ -37,7 +37,7 @@ function ProductRow({ product }: { product: Product }) {
       let left = rect.left + rect.width / 2 - popupWidth / 2;
       left = Math.max(12, Math.min(left, window.innerWidth - popupWidth - 12));
       let top = rect.bottom + 6;
-      if (top + 120 > window.innerHeight) top = rect.top - 130;
+      if (top + 120 > window.innerHeight) top = Math.max(12, rect.top - 130);
       setDescPos({ top, left });
     }
   };
@@ -68,24 +68,37 @@ function ProductRow({ product }: { product: Product }) {
     e.stopPropagation();
     const next = !showDesc;
     setShowDesc(next);
-    if (next) requestAnimationFrame(updateDescPos);
+    if (next) {
+      requestAnimationFrame(updateDescPos);
+    }
   };
 
   useEffect(() => {
     if (!showDesc) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (descRef.current && !descRef.current.contains(e.target as Node)) {
+    const handleClickOutside = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (descRef.current && !descRef.current.contains(target)) {
         setShowDesc(false);
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    // Delay so the opening click doesn't immediately close it
+    const timer = setTimeout(() => {
+      document.addEventListener("mousedown", handleClickOutside);
+      document.addEventListener("touchstart", handleClickOutside);
+    }, 50);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("touchstart", handleClickOutside);
+    };
   }, [showDesc]);
 
   const descPopup = showDesc && typeof document !== "undefined" ? createPortal(
     <div
       className="fixed z-[9998] w-[160px] bg-zinc-900/95 backdrop-blur-md rough-border p-3 text-xs shadow-2xl pointer-events-auto max-h-40 overflow-y-auto"
       style={{ top: descPos.top, left: descPos.left }}
+      onMouseDown={(e) => e.stopPropagation()}
+      onTouchStart={(e) => e.stopPropagation()}
     >
       <div className="font-marker text-sm mb-1 text-green-400">{product.name}</div>
       <p className="leading-relaxed">{product.description}</p>
