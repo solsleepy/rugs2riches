@@ -52,6 +52,10 @@ function playTone(freq: number, duration = 0.08, type: OscillatorType = "sine") 
   } catch {}
 }
 
+function sineEase(t: number) {
+  return 0.5 - 0.5 * Math.cos(Math.PI * t);
+}
+
 export default function ProductPage() {
   const params = useParams();
   const id = params.id as string;
@@ -61,6 +65,10 @@ export default function ProductPage() {
   const [selectedColor, setSelectedColor] = useState(product?.colors[0].name || "");
   const [candles, setCandles] = useState<Candle[]>([]);
   const [showReview, setShowReview] = useState<string | null>(null);
+  const [animatedBoost, setAnimatedBoost] = useState(1);
+  const animRef = useRef<number | null>(null);
+  const startBoost = useRef(1);
+  const targetBoost = useRef(1);
 
   useEffect(() => {
     if (product) {
@@ -72,6 +80,30 @@ export default function ProductPage() {
   useEffect(() => {
     if (qty > 1) playTone(440 + qty * 30, 0.09, "triangle");
     else playTone(320, 0.07, "sine");
+
+    // Smooth sine animation of the boost
+    startBoost.current = animatedBoost;
+    targetBoost.current = 1 + (qty - 1) * 0.012;
+    const startTime = performance.now();
+    const duration = 420;
+
+    const animate = (now: number) => {
+      const elapsed = now - startTime;
+      const t = Math.min(elapsed / duration, 1);
+      const eased = sineEase(t);
+      const current = startBoost.current + (targetBoost.current - startBoost.current) * eased;
+      setAnimatedBoost(current);
+      if (t < 1) {
+        animRef.current = requestAnimationFrame(animate);
+      }
+    };
+
+    if (animRef.current) cancelAnimationFrame(animRef.current);
+    animRef.current = requestAnimationFrame(animate);
+
+    return () => {
+      if (animRef.current) cancelAnimationFrame(animRef.current);
+    };
   }, [qty]);
 
   if (!product) return <div className="p-8">Product not found. <Link href="/shop">Back to shop</Link></div>;
@@ -106,11 +138,10 @@ export default function ProductPage() {
     setQty(next);
   };
 
-  // For the last candle, extend close upward based on qty
+  // For the last candle, use the smoothly animated boost
   const displayCandles = candles.map((c, i) => {
     if (i !== candles.length - 1) return c;
-    const boost = 1 + (qty - 1) * 0.012;
-    const newClose = c.open * boost;
+    const newClose = c.open * animatedBoost;
     return {
       ...c,
       close: newClose,
