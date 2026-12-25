@@ -13,9 +13,9 @@ function ProductRow({ product }: { product: Product }) {
   const [colorHover, setColorHover] = useState<string | null>(null);
   const [showDesc, setShowDesc] = useState(false);
   const [popupPos, setPopupPos] = useState({ top: 0, left: 0 });
+  const [descPos, setDescPos] = useState({ top: 0, left: 0 });
   const iconRef = useRef<HTMLDivElement>(null);
   const descRef = useRef<HTMLDivElement>(null);
-  const popupRef = useRef<HTMLDivElement>(null);
   const price = getCurrentPrice(product);
   const remaining = product.stock - product.sold;
 
@@ -25,6 +25,16 @@ function ProductRow({ product }: { product: Product }) {
       setPopupPos({
         top: rect.top + rect.height / 2 - 72,
         left: rect.right + 8,
+      });
+    }
+  };
+
+  const updateDescPos = () => {
+    if (descRef.current) {
+      const rect = descRef.current.getBoundingClientRect();
+      setDescPos({
+        top: rect.bottom + 6,
+        left: rect.left + rect.width / 2 - 96,
       });
     }
   };
@@ -42,7 +52,10 @@ function ProductRow({ product }: { product: Product }) {
   };
 
   const handleDescEnter = () => {
-    if (window.innerWidth >= 768) setShowDesc(true);
+    if (window.innerWidth >= 768) {
+      setShowDesc(true);
+      updateDescPos();
+    }
   };
   const handleDescLeave = () => {
     if (window.innerWidth >= 768) setShowDesc(false);
@@ -50,18 +63,15 @@ function ProductRow({ product }: { product: Product }) {
   const handleDescClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setShowDesc((prev) => !prev);
+    const next = !showDesc;
+    setShowDesc(next);
+    if (next) updateDescPos();
   };
 
   useEffect(() => {
     if (!showDesc) return;
     const handleClickOutside = (e: MouseEvent) => {
-      if (
-        descRef.current &&
-        !descRef.current.contains(e.target as Node) &&
-        popupRef.current &&
-        !popupRef.current.contains(e.target as Node)
-      ) {
+      if (descRef.current && !descRef.current.contains(e.target as Node)) {
         setShowDesc(false);
       }
     };
@@ -139,8 +149,8 @@ function ProductRow({ product }: { product: Product }) {
 
       {showDesc && (
         <div
-          ref={popupRef}
-          className="absolute left-20 top-full mt-1 z-50 w-48 md:w-56 bg-zinc-900/95 backdrop-blur-md rough-border p-3 text-xs shadow-xl"
+          className="fixed z-[9998] w-48 bg-zinc-900/95 backdrop-blur-md rough-border p-3 text-xs shadow-2xl pointer-events-auto"
+          style={{ top: descPos.top, left: Math.max(8, descPos.left) }}
         >
           <div className="font-marker text-sm mb-1 text-green-400">{product.name}</div>
           <p className="leading-relaxed">{product.description}</p>
