@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useBasket } from "@/components/BasketProvider";
 import { getProduct, getCurrentPrice } from "@/lib/products";
 
@@ -30,17 +31,34 @@ export default function BasketPage() {
             if (!p) return null;
             const price = getCurrentPrice(p);
             return (
-              <div key={`${item.productId}-${item.color}`} className="flex items-center justify-between p-4 terminal-bg rough-border">
-                <div>
-                  <div className="font-bold">{p.name}</div>
+              <div key={`${item.productId}-${item.color}`} className="flex items-center gap-4 p-4 terminal-bg rough-border">
+                <div className="relative w-16 h-16 flex-shrink-0 rounded-md p-[1.5px] bg-white">
+                  <div className="w-full h-full bg-black rounded-[5px] overflow-hidden">
+                    <Image
+                      src={p.image}
+                      alt={p.name}
+                      width={64}
+                      height={64}
+                      className="object-contain w-full h-full"
+                      unoptimized
+                    />
+                  </div>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="font-bold truncate">{p.name}</div>
                   <div className="text-sm opacity-70">{item.color}</div>
                 </div>
                 <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-2">
-                    <button onClick={() => updateQty(item.productId, item.color, item.quantity - 1)} className="rough-border px-2">-</button>
-                    <span>{item.quantity}</span>
-                    <button onClick={() => updateQty(item.productId, item.color, item.quantity + 1)} className="rough-border px-2">+</button>
-                  </div>
+                  <input
+                    type="number"
+                    min="1"
+                    value={item.quantity}
+                    onChange={(e) => {
+                      const val = parseInt(e.target.value) || 1;
+                      updateQty(item.productId, item.color, Math.max(1, val));
+                    }}
+                    className="w-16 bg-black/70 border border-white/20 rounded px-2 py-1 text-center focus:outline-none focus:border-green-400/50"
+                  />
                   <div className="text-green-400 font-bold w-20 text-right">${(price * item.quantity).toFixed(2)}</div>
                   <button onClick={() => removeItem(item.productId, item.color)} className="text-red-400">✕</button>
                 </div>
