@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { products, getCurrentPrice, Product } from "@/lib/products";
 import { useBasket } from "@/components/BasketProvider";
+import { BasketTicker } from "@/components/BasketTicker";
 
 function ProductRow({ product }: { product: Product }) {
   const { addItem } = useBasket();
@@ -258,11 +259,12 @@ export default function ShopPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-black">
-      <header className="flex items-center justify-between px-6 py-3 border-b border-white/5">
-        <Link href="/" className="text-2xl font-marker hover:text-green-400 transition-colors">
+      <header className="flex items-center px-6 py-3 border-b border-white/5">
+        <Link href="/" className="text-2xl font-marker hover:text-green-400 transition-colors flex-shrink-0">
           Rugs2Riches
         </Link>
-        <Link href="/basket" className="rough-border px-4 py-1.5 text-sm hover:bg-white/10 transition-colors">
+        <BasketTicker />
+        <Link href="/basket" className="rough-border px-4 py-1.5 text-sm hover:bg-white/10 transition-colors flex-shrink-0 ml-2">
           Basket
         </Link>
       </header>
