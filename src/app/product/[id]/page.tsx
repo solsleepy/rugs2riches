@@ -190,8 +190,10 @@ export default function ProductPage() {
   const w = 600;
   const h = 280;
 
-  // Approximate position of last candle top for particles
-  const lastCandleXPercent = displayCandles.length > 0 ? ((displayCandles.length - 1) / displayCandles.length) * 100 + 2 : 50;
+  const lastIndex = displayCandles.length - 1;
+  const lastCandleCenterPercent = lastIndex >= 0
+    ? ((lastIndex / displayCandles.length) * w + 10 + 15) / w * 100
+    : 50;
 
   return (
     <div className={`min-h-screen p-4 md:p-8 ${shaking ? "shake" : ""}`}>
@@ -303,17 +305,20 @@ export default function ProductPage() {
 
               {exploding && (
                 <div className="absolute inset-0 pointer-events-none overflow-hidden" key={particleKey}>
-                  {Array.from({ length: 14 }).map((_, pi) => (
-                    <div
-                      key={pi}
-                      className="particle"
-                      style={{
-                        left: `calc(${lastCandleXPercent}% - 3px)`,
-                        top: "20%",
-                        animationDelay: `${pi * 0.02}s`,
-                      }}
-                    />
-                  ))}
+                  {Array.from({ length: 12 }).map((_, pi) => {
+                    const offset = (pi - 5.5) * 2;
+                    return (
+                      <div
+                        key={pi}
+                        className="particle"
+                        style={{
+                          left: `calc(${lastCandleCenterPercent}% + ${offset}px - 3.5px)`,
+                          top: "18%",
+                          animationDelay: `${pi * 0.015}s`,
+                        }}
+                      />
+                    );
+                  })}
                 </div>
               )}
             </div>
