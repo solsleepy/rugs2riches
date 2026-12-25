@@ -114,5 +114,5 @@ body {
 }
 
 .particle {
-  animation: particle-burst 0.6s ease-out forwards;
+  animation: particle-burst 0.65s ease-out forwards;
 }
