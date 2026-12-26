@@ -8,18 +8,18 @@ import Image from "next/image";
 import { getProduct, getCurrentPrice } from "@/lib/products";
 import { useBasket } from "@/components/BasketProvider";
 
-type Candle = { open: number; close: number; high: number; low: number; review?: string; user?: string };
+type Candle = { open: number; close: number; high: number; low: number; time: number; review?: string; user?: string };
 
 function generateCandles(base: number, sold: number): Candle[] {
   const candles: Candle[] = [];
   let price = base * 0.95;
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 64; i++) {
     const change = (Math.random() - 0.4) * base * 0.02;
     const open = price;
     const close = Math.max(base * 0.8, price + change);
     const high = Math.max(open, close) * 1.01;
     const low = Math.min(open, close) * 0.99;
-    candles.push({ open, close, high, low });
+    candles.push({ open, close, high, low, time: Date.now() - (63 - i) * 5 * 60 * 1000 });
     price = close;
   }
   for (let i = 0; i < Math.min(sold, 4); i++) {
@@ -30,11 +30,12 @@ function generateCandles(base: number, sold: number): Candle[] {
       close,
       high: close * 1.005,
       low: last.close * 0.998,
+      time: last.time + 5 * 60 * 1000,
       review: ["Great quality!", "Chart is pumping!", "Love the rough print"][i % 3],
       user: ["trader1", "diamondhands", "rugpuller"][i % 3],
     });
   }
-  return candles.slice(-14);
+  return candles;
 }
 
 function playTone(freq: number, duration = 0.08, type: OscillatorType = "sine") {
@@ -77,6 +78,7 @@ export default function ProductPage() {
   const pumpAnimRef = useRef<number | null>(null);
   const startBoost = useRef(1);
   const targetBoost = useRef(1);
+  const chartScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (product) {
@@ -85,6 +87,12 @@ export default function ProductPage() {
       setSelectedSize(product.sizes?.[0] || "");
     }
   }, [product]);
+
+  useEffect(() => {
+    const viewport = chartScrollRef.current;
+    if (!viewport) return;
+    requestAnimationFrame(() => { viewport.scrollLeft = viewport.scrollWidth; });
+  }, [candles.length]);
 
   useEffect(() => {
     if (qty > 1) playTone(440 + qty * 30, 0.09, "triangle");
@@ -158,12 +166,12 @@ export default function ProductPage() {
       const last = prev[prev.length - 1] || { close: currentPrice };
       const baseClose = last.close * (1 + 0.004 * qty);
       return [
-        ...prev.slice(-13),
         {
           open: last.close,
           close: baseClose,
           high: baseClose * 1.025,
           low: last.close * 0.997,
+          time: (last.time || Date.now()) + 5 * 60 * 1000,
           review: "You just bought this!",
           user: "you",
         },
@@ -187,22 +195,25 @@ export default function ProductPage() {
     };
   });
 
-  const maxP = Math.max(...displayCandles.map((c) => c.high), currentPrice) * 1.02;
-  const minP = Math.min(...displayCandles.map((c) => c.low), currentPrice) * 0.98;
+  const paddedHigh = Math.max(...displayCandles.map((c) => Math.max(c.high, c.open, c.close)), currentPrice);
+  const paddedLow = Math.min(...displayCandles.map((c) => Math.min(c.low, c.open, c.close)), currentPrice);
+  const verticalPadding = Math.max((paddedHigh - paddedLow) * 0.08, currentPrice * 0.005);
+  const maxP = paddedHigh + verticalPadding;
+  const minP = Math.max(0, paddedLow - verticalPadding);
   const range = maxP - minP || 1;
-  const w = 600;
-  const h = 280;
-
-  const plot = { left: 66, right: 18, top: 16, bottom: 42 };
+  const h = 310;
+  const plot = { left: 76, right: 18, top: 22, bottom: 42 };
+  const candleSpacing = 36;
+  const w = Math.max(600, plot.left + 24 + Math.max(0, displayCandles.length - 1) * candleSpacing + plot.right);
   const plotW = w - plot.left - plot.right;
   const plotH = h - plot.top - plot.bottom;
   const lastIndex = displayCandles.length - 1;
-  const candleX = (i: number) => plot.left + (displayCandles.length <= 1 ? plotW / 2 : (i / (displayCandles.length - 1)) * plotW);
+  const candleX = (i: number) => plot.left + 12 + i * candleSpacing;
   const priceY = (price: number) => plot.top + plotH - ((price - minP) / range) * plotH;
   const lastCandleX = lastIndex >= 0 ? candleX(lastIndex) : plot.left + plotW / 2;
   const lastCandleY = lastIndex >= 0 ? priceY((displayCandles[lastIndex].open + displayCandles[lastIndex].close) / 2) : plot.top + plotH / 2;
-  const priceTicks = Array.from({ length: 5 }, (_, i) => minP + (range * i) / 4);
-  const timeLabels = ["09:00", "10:00", "11:00", "12:00", "13:00"];
+  const priceTicks = Array.from({ length: 6 }, (_, i) => minP + (range * i) / 5);
+  const timeTicks = displayCandles.filter((_, i) => i % 6 === 0 || i === lastIndex);
 
   return (
     <div className={`min-h-screen p-4 md:p-8 ${shaking ? "shake" : ""}`}>
@@ -261,9 +272,21 @@ export default function ProductPage() {
               </div>
             </div>
 
-            <div className="relative">
-              <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-64 mt-4" role="img" aria-label="Product price candlestick chart with price and time axes">
-                {/* Chart frame and grid */}
+                        <div
+              ref={chartScrollRef}
+              className="chart-viewport relative mt-4"
+              onDoubleClick={() => {
+                const viewport = chartScrollRef.current;
+                if (viewport) viewport.scrollTo({ left: viewport.scrollWidth, behavior: "smooth" });
+              }}
+              title="Scroll horizontally to inspect history. Double-click the chart timeline to return to the latest candle."
+            >
+              <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} className="block" role="img" aria-label="Scrollable product price candlestick chart with price and time axes">
+                <defs>
+                  <clipPath id="chart-plot-clip">
+                    <rect x={plot.left} y={plot.top} width={plotW} height={plotH} />
+                  </clipPath>
+                </defs>
                 <rect x={plot.left} y={plot.top} width={plotW} height={plotH} fill="rgba(255,255,255,0.012)" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
                 {priceTicks.map((tick, i) => {
                   const y = priceY(tick);
@@ -274,53 +297,58 @@ export default function ProductPage() {
                     </g>
                   );
                 })}
-                {timeLabels.map((label, i) => {
-                  const x = plot.left + (i / (timeLabels.length - 1)) * plotW;
+                {timeTicks.map((c, i) => {
+                  const candleIndex = displayCandles.indexOf(c);
+                  const x = candleX(candleIndex);
+                  const label = new Date(c.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
                   return (
-                    <g key={label}>
+                    <g key={`time-${candleIndex}`}>
                       <line x1={x} y1={plot.top} x2={x} y2={plot.top + plotH} stroke="rgba(220,235,225,0.075)" strokeDasharray="2 6" />
                       <text x={x} y={h - 12} textAnchor="middle" fill="#87948b" fontSize="10" fontFamily="monospace">{label}</text>
                     </g>
                   );
                 })}
                 <text x="8" y="13" fill="#00ff88" fontSize="9" fontFamily="monospace" letterSpacing="1">PRICE (USD)</text>
-                {displayCandles.map((c, i) => {
-                  const isLast = i === displayCandles.length - 1;
-                  const x = candleX(i);
-                  const yOpen = priceY(c.open);
-                  const yClose = priceY(c.close);
-                  const yHigh = priceY(c.high);
-                  const yLow = priceY(c.low);
-                  const isGreen = c.close >= c.open;
-                  const candleH = Math.max(Math.abs(yClose - yOpen), 3);
-                  const yBody = Math.min(yOpen, yClose);
-                  return (
-                    <g key={i} className={isLast && exploding ? "candle-explode" : ""}>
-                      <line x1={x} y1={yHigh} x2={x} y2={yLow} stroke={isGreen ? "#00ff88" : "#ff3355"} strokeWidth={isLast ? (exploding ? 5 : 3) : 2} strokeLinecap="round" />
-                      {isLast && peakBoost > 0.001 && (
-                        <line x1={x} y1={yHigh} x2={x} y2={yBody} stroke="#00ff88" strokeWidth={exploding ? 5 : 3} strokeLinecap="round" />
-                      )}
-                      <rect x={x - 9} y={yBody} width="18" height={candleH} fill={isGreen ? (exploding && isLast ? "#aaffcc" : "#00ff88") : "#ff3355"} stroke={isGreen ? "#00cc66" : "#cc2244"} strokeWidth={exploding && isLast ? 3 : 1.5} rx="2" />
-                      {c.user && !isLast && (
-                        <g>
-                          <circle cx={x} cy={yHigh - 12} r="8" fill="#333" stroke="#fff" strokeWidth="1" className="cursor-pointer" onMouseEnter={() => setShowReview(c.review || null)} onMouseLeave={() => setShowReview(null)} />
-                          <text x={x} y={yHigh - 8} textAnchor="middle" fontSize="8" fill="#fff">{c.user?.[0]?.toUpperCase()}</text>
-                        </g>
-                      )}
-                    </g>
-                  );
-                })}
-                {exploding && Array.from({ length: 14 }).map((_, pi) => {
-                  const angle = (pi / 14) * Math.PI * 2;
-                  const distance = 34 + (pi % 4) * 13;
-                  const style = {
-                    "--tx": `${Math.cos(angle) * distance}px`,
-                    "--ty": `${Math.sin(angle) * distance - 24}px`,
-                    animationDelay: `${pi * 0.018}s`,
-                  } as CSSProperties;
-                  return <circle key={`${particleKey}-${pi}`} cx={lastCandleX} cy={lastCandleY} r={pi % 3 === 0 ? 3.5 : 2.5} className="chart-particle" style={style} />;
-                })}
+                <g clipPath="url(#chart-plot-clip)">
+                  {displayCandles.map((c, i) => {
+                    const isLast = i === displayCandles.length - 1;
+                    const x = candleX(i);
+                    const yOpen = priceY(c.open);
+                    const yClose = priceY(c.close);
+                    const yHigh = priceY(Math.max(c.high, c.open, c.close));
+                    const yLow = priceY(Math.min(c.low, c.open, c.close));
+                    const isGreen = c.close >= c.open;
+                    const candleH = Math.max(Math.abs(yClose - yOpen), 3);
+                    const yBody = Math.min(yOpen, yClose);
+                    return (
+                      <g key={i} className={isLast && exploding ? "candle-explode" : ""}>
+                        <line x1={x} y1={yHigh} x2={x} y2={yLow} stroke={isGreen ? "#00ff88" : "#ff4563"} strokeWidth={isLast ? (exploding ? 5 : 3) : 2} strokeLinecap="round" />
+                        {isLast && peakBoost > 0.001 && (
+                          <line x1={x} y1={yHigh} x2={x} y2={yBody} stroke="#00ff88" strokeWidth={exploding ? 5 : 3} strokeLinecap="round" />
+                        )}
+                        <rect x={x - 8} y={yBody} width="16" height={candleH} fill={isGreen ? (exploding && isLast ? "#aaffcc" : "#00ff88") : "#ff4563"} stroke={isGreen ? "#00cc66" : "#d52d4d"} strokeWidth={exploding && isLast ? 3 : 1.2} rx="1.5" />
+                        {c.user && !isLast && (
+                          <g>
+                            <circle cx={x} cy={yHigh - 12} r="8" fill="#333" stroke="#fff" strokeWidth="1" className="cursor-pointer" onMouseEnter={() => setShowReview(c.review || null)} onMouseLeave={() => setShowReview(null)} />
+                            <text x={x} y={yHigh - 8} textAnchor="middle" fontSize="8" fill="#fff">{c.user?.[0]?.toUpperCase()}</text>
+                          </g>
+                        )}
+                      </g>
+                    );
+                  })}
+                  {exploding && Array.from({ length: 14 }).map((_, pi) => {
+                    const angle = (pi / 14) * Math.PI * 2;
+                    const distance = 34 + (pi % 4) * 13;
+                    const style = {
+                      "--tx": `${Math.cos(angle) * distance}px`,
+                      "--ty": `${Math.sin(angle) * distance - 24}px`,
+                      animationDelay: `${pi * 0.018}s`,
+                    } as CSSProperties;
+                    return <circle key={`${particleKey}-${pi}`} cx={lastCandleX} cy={lastCandleY} r={pi % 3 === 0 ? 3.5 : 2.5} className="chart-particle" style={style} />;
+                  })}
+                </g>
               </svg>
+              <div className="chart-axis-hint">SCROLL TO EXPLORE HISTORY <span>DOUBLE-CLICK TIMELINE TO RETURN TO LIVE</span></div>
             </div>
 
             {showReview && (
