@@ -9,17 +9,18 @@ import { getProduct, getCurrentPrice } from "@/lib/products";
 import { useBasket } from "@/components/BasketProvider";
 
 type Candle = { open: number; close: number; high: number; low: number; time: number; review?: string; user?: string };
+type Transaction = { id: number; buyer: string; amount: number; time: number };
 
 function generateCandles(base: number, sold: number): Candle[] {
   const candles: Candle[] = [];
   let price = base * 0.95;
-  for (let i = 0; i < 64; i++) {
+  for (let i = 0; i < 36; i++) {
     const change = (Math.random() - 0.4) * base * 0.02;
     const open = price;
     const close = Math.max(base * 0.8, price + change);
     const high = Math.max(open, close) * 1.01;
     const low = Math.min(open, close) * 0.99;
-    candles.push({ open, close, high, low, time: Date.now() - (63 - i) * 5 * 60 * 1000 });
+    candles.push({ open, close, high, low, time: Date.now() - (35 - i) * 5 * 60 * 1000 });
     price = close;
   }
   for (let i = 0; i < Math.min(sold, 4); i++) {
@@ -64,6 +65,9 @@ export default function ProductPage() {
   const product = getProduct(id);
   const { addItem, items } = useBasket();
   const [qty, setQty] = useState(1);
+  const [buyAmount, setBuyAmount] = useState("25");
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [clock, setClock] = useState(Date.now());
   const [selectedColor, setSelectedColor] = useState(product?.colors[0].name || "");
   const [selectedSize, setSelectedSize] = useState(product?.sizes?.[0] || "");
   const [candles, setCandles] = useState<Candle[]>([]);
@@ -120,11 +124,11 @@ export default function ProductPage() {
   if (!product) return <div className="p-8">Product not found. <Link href="/shop">Back to shop</Link></div>;
 
   const currentPrice = getCurrentPrice(product);
-  const displayPrice = Math.round(currentPrice * qty * 100) / 100;
+  const displayPrice = Math.round(currentPrice * qty * 100) / 100;\n  const parsedBuyAmount = Math.max(0, Number.parseFloat(buyAmount) || 0);\n  const buyQty = Math.max(1, Math.floor(parsedBuyAmount / currentPrice));\n  const actualBuyTotal = Math.round(buyQty * currentPrice * 100) / 100;
   const inBasket = items.find((i) => i.productId === product.id && i.color === selectedColor);
 
   const addToBasket = () => {
-    addItem(product.id, selectedColor, qty);
+    addItem(product.id, selectedColor, buyQty);\n    setTransactions((prev) => [{ id: Date.now(), buyer: "you", amount: actualBuyTotal, time: Date.now() }, ...prev].slice(0, 12));
     playTone(520, 0.15, "square");
     playTone(780, 0.12, "sine");
     playTone(1040, 0.1, "triangle");
@@ -201,14 +205,14 @@ export default function ProductPage() {
   const maxP = paddedHigh + verticalPadding;
   const minP = Math.max(0, paddedLow - verticalPadding);
   const range = maxP - minP || 1;
-  const h = 310;
-  const plot = { left: 76, right: 18, top: 22, bottom: 42 };
-  const candleSpacing = 36;
+  const h = 230;
+  const plot = { left: 66, right: 14, top: 18, bottom: 34 };
+  const candleSpacing = 24;
   const w = Math.max(600, plot.left + 24 + Math.max(0, displayCandles.length - 1) * candleSpacing + plot.right);
   const plotW = w - plot.left - plot.right;
   const plotH = h - plot.top - plot.bottom;
   const lastIndex = displayCandles.length - 1;
-  const candleX = (i: number) => plot.left + 12 + i * candleSpacing;
+  const candleX = (i: number) => plot.left + 10 + i * candleSpacing;
   const priceY = (price: number) => plot.top + plotH - ((price - minP) / range) * plotH;
   const lastCandleX = lastIndex >= 0 ? candleX(lastIndex) : plot.left + plotW / 2;
   const lastCandleY = lastIndex >= 0 ? priceY((displayCandles[lastIndex].open + displayCandles[lastIndex].close) / 2) : plot.top + plotH / 2;
@@ -356,20 +360,67 @@ export default function ProductPage() {
             )}
           </div>
 
-          <div className="mt-6 flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <button onClick={() => changeQty(-1)} className="rough-border px-3 py-1 text-xl">-</button>
-              <span className="text-2xl w-12 text-center">{qty}</span>
-              <button onClick={() => changeQty(1)} className="rough-border px-3 py-1 text-xl">+</button>
+          <div className="trade-ticket mt-5">
+            <div className="trade-ticket-tabs">
+              <span className="active">BUY</span>
+              <span className="inactive">SELL</span>
+              <span className="ticket-chevron">⌄</span>
             </div>
-            <div className="text-2xl font-bold">${displayPrice.toFixed(2)}</div>
+            <div className="trade-ticket-label">MARKET <span>PRODUCT PURCHASE</span></div>
+            <label className="trade-amount-label" htmlFor="buy-amount">
+              <span>AMOUNT</span>
+              <span className="trade-currency">$</span>
+              <input
+                id="buy-amount"
+                type="number"
+                min="0"
+                step="0.01"
+                value={buyAmount}
+                onChange={(event) => setBuyAmount(event.target.value)}
+                aria-label="Purchase amount in dollars"
+              />
+            </label>
+            <div className="trade-quick-amounts">
+              {[25, 50, 100, 150].map((amount) => (
+                <button type="button" key={amount} onClick={() => setBuyAmount(String(amount))}>$​{amount}</button>
+              ))}
+            </div>
+            <div className="trade-estimate">
+              <span>EST. UNITS <b>{buyQty}</b></span>
+              <span>UNIT PRICE <b>${currentPrice.toFixed(2)}</b></span>
+              <span>STOCK <b>{product.stock - product.sold}</b></span>
+            </div>
             <button
               onClick={addToBasket}
-              className="ml-auto rough-border px-6 py-3 text-xl hover:bg-green-500/30 font-marker"
+              disabled={parsedBuyAmount < currentPrice || product.stock - product.sold <= 0}
+              className="trade-buy-button"
             >
-              {inBasket ? "Add more" : "Add to basket"}
+              {inBasket ? "ADD MORE TO BASKET" : "BUY " + product.name.toUpperCase()}
+              <span>${actualBuyTotal.toFixed(2)}</span>
             </button>
+            <p className="trade-ticket-note">Demo purchase · Adds items to your basket. No payment is taken here.</p>
           </div>
+
+          <section className="transaction-panel mt-5">
+            <div className="transaction-heading">
+              <div><span className="eyebrow">ON-CHAIN ACTIVITY</span><h3>Recent transactions</h3></div>
+              <span className="transaction-live"><i /> LIVE FEED</span>
+            </div>
+            <div className="transaction-list">
+              {transactions.map((transaction) => {
+                const elapsed = Math.max(0, Math.floor((clock - transaction.time) / 60000));
+                const timeLabel = elapsed < 1 ? "just now" : elapsed === 1 ? "1 min ago" : elapsed < 60 ? elapsed + " mins ago" : new Date(transaction.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                return (
+                  <div className="transaction-row" key={transaction.id}>
+                    <span className="transaction-buyer">{transaction.buyer}</span>
+                    <strong>${transaction.amount.toFixed(2)}</strong>
+                    <time>{timeLabel}</time>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="transaction-disclaimer">Illustrative mock activity. New purchases appear at the top.</p>
+          </section>
           <p className="mt-2 text-sm opacity-60">
             Price rises ~1% per 10% of stock bought. Max +10%.
           </p>
