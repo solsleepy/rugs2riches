@@ -155,7 +155,7 @@ export default function ProductPage() {
     setParticleKey((k) => k + 1);
 
     const peak = 0.045 + Math.random() * 0.035;
-    const settledLift = 0.007 + Math.random() * 0.006;
+    const settledLift = peak * (0.72 + Math.random() * 0.14);
     setPumpBoost(peak);
     setPeakBoost(peak);
 
