@@ -137,11 +137,15 @@ export default function ProductPage() {
   if (!product) return <div className="p-8">Product not found. <Link href="/shop">Back to shop</Link></div>;
 
   const currentPrice = getCurrentPrice(product);
-  const displayPrice = Math.round(currentPrice * qty * 100) / 100;\n  const parsedBuyAmount = Math.max(0, Number.parseFloat(buyAmount) || 0);\n  const buyQty = Math.max(1, Math.floor(parsedBuyAmount / currentPrice));\n  const actualBuyTotal = Math.round(buyQty * currentPrice * 100) / 100;
+  const displayPrice = Math.round(currentPrice * qty * 100) / 100;
+  const parsedBuyAmount = Math.max(0, Number.parseFloat(buyAmount) || 0);
+  const buyQty = Math.min(product.stock - product.sold, Math.max(1, Math.floor(parsedBuyAmount / currentPrice)));
+  const actualBuyTotal = Math.round(buyQty * currentPrice * 100) / 100;
   const inBasket = items.find((i) => i.productId === product.id && i.color === selectedColor);
 
   const addToBasket = () => {
-    addItem(product.id, selectedColor, buyQty);\n    setTransactions((prev) => [{ id: Date.now(), buyer: "you", amount: actualBuyTotal, time: Date.now() }, ...prev].slice(0, 12));
+    addItem(product.id, selectedColor, buyQty);
+    setTransactions((prev) => [{ id: Date.now(), buyer: "you", amount: actualBuyTotal, time: Date.now() }, ...prev].slice(0, 12));
     playTone(520, 0.15, "square");
     playTone(780, 0.12, "sine");
     playTone(1040, 0.1, "triangle");
