@@ -42,8 +42,9 @@ export default function Home() {
         </Link>
         <nav className="main-nav" aria-label="Main navigation">
           <Link href="/shop">Shop <span>01</span></Link>
-          <Link href="/leaderboard">Leaderboard <span>02</span></Link>
-          <Link href="/about">The thesis <span>03</span></Link>
+          <Link href="/discover">Discover <span>02</span></Link>
+          <Link href="/leaderboard">Leaderboard <span>03</span></Link>
+          <Link href="/about">The thesis <span>04</span></Link>
         </nav>
         <Link href="/basket" className="header-basket">Basket <span>↗</span></Link>
       </header>
