@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import type { CSSProperties } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -130,7 +131,7 @@ export default function ProductPage() {
 
     setTimeout(() => {
       const start = performance.now();
-      const settleDuration = 680;
+      const settleDuration = 1400;
       const startPump = peak;
 
       const settle = (now: number) => {
@@ -192,10 +193,16 @@ export default function ProductPage() {
   const w = 600;
   const h = 280;
 
+  const plot = { left: 66, right: 18, top: 16, bottom: 42 };
+  const plotW = w - plot.left - plot.right;
+  const plotH = h - plot.top - plot.bottom;
   const lastIndex = displayCandles.length - 1;
-  const lastCandleCenterPercent = lastIndex >= 0
-    ? ((lastIndex / displayCandles.length) * w + 10 + 15) / w * 100
-    : 50;
+  const candleX = (i: number) => plot.left + (displayCandles.length <= 1 ? plotW / 2 : (i / (displayCandles.length - 1)) * plotW);
+  const priceY = (price: number) => plot.top + plotH - ((price - minP) / range) * plotH;
+  const lastCandleX = lastIndex >= 0 ? candleX(lastIndex) : plot.left + plotW / 2;
+  const lastCandleY = lastIndex >= 0 ? priceY((displayCandles[lastIndex].open + displayCandles[lastIndex].close) / 2) : plot.top + plotH / 2;
+  const priceTicks = Array.from({ length: 5 }, (_, i) => minP + (range * i) / 4);
+  const timeLabels = ["09:00", "10:00", "11:00", "12:00", "13:00"];
 
   return (
     <div className={`min-h-screen p-4 md:p-8 ${shaking ? "shake" : ""}`}>
@@ -255,90 +262,65 @@ export default function ProductPage() {
             </div>
 
             <div className="relative">
-              <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-64 mt-4">
+              <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-64 mt-4" role="img" aria-label="Product price candlestick chart with price and time axes">
+                {/* Chart frame and grid */}
+                <rect x={plot.left} y={plot.top} width={plotW} height={plotH} fill="rgba(255,255,255,0.012)" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
+                {priceTicks.map((tick, i) => {
+                  const y = priceY(tick);
+                  return (
+                    <g key={`price-${i}`}>
+                      <line x1={plot.left} y1={y} x2={w - plot.right} y2={y} stroke="rgba(220,235,225,0.13)" strokeDasharray="3 5" />
+                      <text x={plot.left - 9} y={y + 3} textAnchor="end" fill="#87948b" fontSize="10" fontFamily="monospace">{`$${tick.toFixed(2)}`}</text>
+                    </g>
+                  );
+                })}
+                {timeLabels.map((label, i) => {
+                  const x = plot.left + (i / (timeLabels.length - 1)) * plotW;
+                  return (
+                    <g key={label}>
+                      <line x1={x} y1={plot.top} x2={x} y2={plot.top + plotH} stroke="rgba(220,235,225,0.075)" strokeDasharray="2 6" />
+                      <text x={x} y={h - 12} textAnchor="middle" fill="#87948b" fontSize="10" fontFamily="monospace">{label}</text>
+                    </g>
+                  );
+                })}
+                <text x="8" y="13" fill="#00ff88" fontSize="9" fontFamily="monospace" letterSpacing="1">PRICE (USD)</text>
                 {displayCandles.map((c, i) => {
                   const isLast = i === displayCandles.length - 1;
-                  const x = (i / displayCandles.length) * w + 10;
-                  const yOpen = h - ((c.open - minP) / range) * h;
-                  const yClose = h - ((c.close - minP) / range) * h;
-                  const yHigh = h - ((c.high - minP) / range) * h;
-                  const yLow = h - ((c.low - minP) / range) * h;
+                  const x = candleX(i);
+                  const yOpen = priceY(c.open);
+                  const yClose = priceY(c.close);
+                  const yHigh = priceY(c.high);
+                  const yLow = priceY(c.low);
                   const isGreen = c.close >= c.open;
                   const candleH = Math.max(Math.abs(yClose - yOpen), 3);
                   const yBody = Math.min(yOpen, yClose);
                   return (
                     <g key={i} className={isLast && exploding ? "candle-explode" : ""}>
-                      <line
-                        x1={x + 15}
-                        y1={isLast ? yHigh : yHigh}
-                        x2={x + 15}
-                        y2={yLow}
-                        stroke={isGreen ? "#00ff88" : "#ff3355"}
-                        strokeWidth={isLast ? (exploding ? 5 : 3) : 2}
-                        strokeLinecap="round"
-                      />
+                      <line x1={x} y1={yHigh} x2={x} y2={yLow} stroke={isGreen ? "#00ff88" : "#ff3355"} strokeWidth={isLast ? (exploding ? 5 : 3) : 2} strokeLinecap="round" />
                       {isLast && peakBoost > 0.001 && (
-                        <line
-                          x1={x + 15}
-                          y1={yHigh}
-                          x2={x + 15}
-                          y2={yBody}
-                          stroke="#00ff88"
-                          strokeWidth={exploding ? 5 : 3}
-                          strokeLinecap="round"
-                        />
+                        <line x1={x} y1={yHigh} x2={x} y2={yBody} stroke="#00ff88" strokeWidth={exploding ? 5 : 3} strokeLinecap="round" />
                       )}
-                      <rect
-                        x={x}
-                        y={yBody}
-                        width="30"
-                        height={candleH}
-                        fill={isGreen ? (exploding && isLast ? "#aaffcc" : "#00ff88") : "#ff3355"}
-                        stroke={isGreen ? "#00cc66" : "#cc2244"}
-                        strokeWidth={exploding && isLast ? 4 : 2}
-                        rx="2"
-                      />
+                      <rect x={x - 9} y={yBody} width="18" height={candleH} fill={isGreen ? (exploding && isLast ? "#aaffcc" : "#00ff88") : "#ff3355"} stroke={isGreen ? "#00cc66" : "#cc2244"} strokeWidth={exploding && isLast ? 3 : 1.5} rx="2" />
                       {c.user && !isLast && (
                         <g>
-                          <circle
-                            cx={x + 15}
-                            cy={yHigh - 12}
-                            r="8"
-                            fill="#333"
-                            stroke="#fff"
-                            strokeWidth="1"
-                            className="cursor-pointer"
-                            onMouseEnter={() => setShowReview(c.review || null)}
-                            onMouseLeave={() => setShowReview(null)}
-                          />
-                          <text x={x + 15} y={yHigh - 8} textAnchor="middle" fontSize="8" fill="#fff">
-                            {c.user?.[0]?.toUpperCase()}
-                          </text>
+                          <circle cx={x} cy={yHigh - 12} r="8" fill="#333" stroke="#fff" strokeWidth="1" className="cursor-pointer" onMouseEnter={() => setShowReview(c.review || null)} onMouseLeave={() => setShowReview(null)} />
+                          <text x={x} y={yHigh - 8} textAnchor="middle" fontSize="8" fill="#fff">{c.user?.[0]?.toUpperCase()}</text>
                         </g>
                       )}
                     </g>
                   );
                 })}
+                {exploding && Array.from({ length: 14 }).map((_, pi) => {
+                  const angle = (pi / 14) * Math.PI * 2;
+                  const distance = 34 + (pi % 4) * 13;
+                  const style = {
+                    "--tx": `${Math.cos(angle) * distance}px`,
+                    "--ty": `${Math.sin(angle) * distance - 24}px`,
+                    animationDelay: `${pi * 0.018}s`,
+                  } as CSSProperties;
+                  return <circle key={`${particleKey}-${pi}`} cx={lastCandleX} cy={lastCandleY} r={pi % 3 === 0 ? 3.5 : 2.5} className="chart-particle" style={style} />;
+                })}
               </svg>
-
-              {exploding && (
-                <div className="absolute inset-0 pointer-events-none overflow-hidden" key={particleKey}>
-                  {Array.from({ length: 14 }).map((_, pi) => {
-                    const offset = (Math.random() - 0.5) * 36;
-                    return (
-                      <div
-                        key={pi}
-                        className="particle"
-                        style={{
-                          left: `calc(${lastCandleCenterPercent}% + ${offset}px - 3.5px)`,
-                          top: "16%",
-                          animationDelay: `${pi * 0.012}s`,
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-              )}
             </div>
 
             {showReview && (
