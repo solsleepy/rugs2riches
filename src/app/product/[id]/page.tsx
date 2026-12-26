@@ -216,8 +216,8 @@ export default function ProductPage() {
   const maxP = paddedHigh + verticalPadding;
   const minP = Math.max(0, paddedLow - verticalPadding);
   const range = maxP - minP || 1;
-  const h = 230;
-  const plot = { left: 66, right: 14, top: 18, bottom: 34 };
+  const h = 190;
+  const plot = { left: 66, right: 14, top: 15, bottom: 30 };
   const candleSpacing = 24;
   const w = Math.max(600, plot.left + 24 + Math.max(0, displayCandles.length - 1) * candleSpacing + plot.right);
   const plotW = w - plot.left - plot.right;
