@@ -66,7 +66,15 @@ export default function ProductPage() {
   const { addItem, items } = useBasket();
   const [qty, setQty] = useState(1);
   const [buyAmount, setBuyAmount] = useState("25");
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>(() => {
+    const now = Date.now();
+    return [
+      { id: 1, buyer: "chartwhale", amount: 150, time: now - 2 * 60000 },
+      { id: 2, buyer: "green_candle", amount: 50, time: now - 8 * 60000 },
+      { id: 3, buyer: "diamondhands", amount: 100, time: now - 17 * 60000 },
+      { id: 4, buyer: "market_maker", amount: 25, time: now - 31 * 60000 },
+    ];
+  });
   const [clock, setClock] = useState(Date.now());
   const [selectedColor, setSelectedColor] = useState(product?.colors[0].name || "");
   const [selectedSize, setSelectedSize] = useState(product?.sizes?.[0] || "");
@@ -91,6 +99,11 @@ export default function ProductPage() {
       setSelectedSize(product.sizes?.[0] || "");
     }
   }, [product]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 15000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const viewport = chartScrollRef.current;
@@ -169,8 +182,7 @@ export default function ProductPage() {
     setCandles((prev) => {
       const last = prev[prev.length - 1] || { close: currentPrice };
       const baseClose = last.close * (1 + 0.004 * qty);
-      return [
-        {
+      return [...prev, {
           open: last.close,
           close: baseClose,
           high: baseClose * 1.025,
@@ -178,8 +190,7 @@ export default function ProductPage() {
           time: (last.time || Date.now()) + 5 * 60 * 1000,
           review: "You just bought this!",
           user: "you",
-        },
-      ];
+        }].slice(-64);
     });
   };
 
