@@ -138,8 +138,8 @@ export default function ProductPage() {
 
   const currentPrice = getCurrentPrice(product);
   const displayPrice = Math.round(currentPrice * qty * 100) / 100;
-  const parsedBuyAmount = Math.max(0, Number.parseFloat(buyAmount) || 0);
-  const buyQty = Math.min(product.stock - product.sold, Math.max(1, Math.floor(parsedBuyAmount / currentPrice)));
+  const parsedBuyAmount = Math.max(0, Math.floor(Number.parseFloat(buyAmount) || 0));
+  const buyQty = Math.min(product.stock - product.sold, parsedBuyAmount);
   const actualBuyTotal = Math.round(buyQty * currentPrice * 100) / 100;
   const inBasket = items.find((i) => i.productId === product.id && i.color === selectedColor);
 
@@ -279,7 +279,7 @@ export default function ProductPage() {
           )}
         </div>
 
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <div className="terminal-bg rough-border p-4 relative">
             <div className="flex justify-between items-end mb-2">
               <div>
