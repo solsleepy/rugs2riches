@@ -65,7 +65,7 @@ export default function ProductPage() {
   const product = getProduct(id);
   const { addItem, items } = useBasket();
   const [qty, setQty] = useState(1);
-  const [buyAmount, setBuyAmount] = useState("25");
+  const [buyAmount, setBuyAmount] = useState("1");
   const [transactions, setTransactions] = useState<Transaction[]>(() => {
     const now = Date.now();
     return [
@@ -154,7 +154,8 @@ export default function ProductPage() {
     setShaking(true);
     setParticleKey((k) => k + 1);
 
-    const peak = 0.028;
+    const peak = 0.045 + Math.random() * 0.035;
+    const settledLift = 0.007 + Math.random() * 0.006;
     setPumpBoost(peak);
     setPeakBoost(peak);
 
@@ -167,12 +168,12 @@ export default function ProductPage() {
         const elapsed = now - start;
         const t = Math.min(elapsed / settleDuration, 1);
         const eased = sineEase(t);
-        const current = startPump * (1 - eased);
+        const current = settledLift + (startPump - settledLift) * (1 - eased);
         setPumpBoost(current);
         if (t < 1) {
           pumpAnimRef.current = requestAnimationFrame(settle);
         } else {
-          setPumpBoost(0);
+          setPumpBoost(settledLift);
           setExploding(false);
         }
       };
@@ -205,12 +206,12 @@ export default function ProductPage() {
 
   const displayCandles = candles.map((c, i) => {
     if (i !== candles.length - 1) return c;
-    const baseClose = c.open * animatedBoost;
+    const baseClose = c.close * animatedBoost;
     const finalClose = baseClose * (1 + pumpBoost);
     return {
       ...c,
       close: finalClose,
-      high: baseClose * (1 + peakBoost),
+      high: Math.max(c.high, baseClose * (1 + peakBoost), finalClose),
     };
   });
 
@@ -243,8 +244,8 @@ export default function ProductPage() {
         <Link href="/basket" className="rough-border px-4 py-2">Basket</Link>
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-8">
-        <div className="flex-1">
+      <div className="flex min-w-0 flex-col lg:flex-row gap-8">
+        <div className="min-w-0 flex-1">
           <div className="relative w-full aspect-square max-w-md rough-border overflow-hidden">
             <Image src={product.image} alt={product.name} fill className="object-contain p-4" unoptimized />
           </div>
@@ -293,7 +294,7 @@ export default function ProductPage() {
 
                         <div
               ref={chartScrollRef}
-              className="chart-viewport relative mt-4"
+              className="chart-viewport relative mt-4 w-full min-w-0"
               onDoubleClick={() => {
                 const viewport = chartScrollRef.current;
                 if (viewport) viewport.scrollTo({ left: viewport.scrollWidth, behavior: "smooth" });
@@ -383,7 +384,7 @@ export default function ProductPage() {
             </div>
             <div className="trade-ticket-label">MARKET <span>PRODUCT PURCHASE</span></div>
             <label className="trade-amount-label" htmlFor="buy-amount">
-              <span>AMOUNT</span>
+              <span>QUANTITY</span>
               <span className="trade-currency">$</span>
               <input
                 id="buy-amount"
@@ -392,28 +393,28 @@ export default function ProductPage() {
                 step="0.01"
                 value={buyAmount}
                 onChange={(event) => setBuyAmount(event.target.value)}
-                aria-label="Purchase amount in dollars"
+                aria-label="Quantity of units to purchase"
               />
             </label>
             <div className="trade-quick-amounts">
-              {[25, 50, 100, 150].map((amount) => (
-                <button type="button" key={amount} onClick={() => setBuyAmount(String(amount))}>$​{amount}</button>
+              {[1, 2, 5, 10].map((amount) => (
+                <button type="button" key={amount} onClick={() => setBuyAmount(String(amount))}>{amount} UNIT{amount > 1 ? "S" : ""}</button>
               ))}
             </div>
             <div className="trade-estimate">
-              <span>EST. UNITS <b>{buyQty}</b></span>
+              <span>QUANTITY <b>{buyQty}</b></span>
               <span>UNIT PRICE <b>${currentPrice.toFixed(2)}</b></span>
               <span>STOCK <b>{product.stock - product.sold}</b></span>
             </div>
             <button
               onClick={addToBasket}
-              disabled={parsedBuyAmount < currentPrice || product.stock - product.sold <= 0}
+              disabled={parsedBuyAmount < 1 || buyQty < 1 || product.stock - product.sold <= 0}
               className="trade-buy-button"
             >
               {inBasket ? "ADD MORE TO BASKET" : "BUY " + product.name.toUpperCase()}
               <span>${actualBuyTotal.toFixed(2)}</span>
             </button>
-            <p className="trade-ticket-note">Demo purchase · Adds items to your basket. No payment is taken here.</p>
+            <p className="trade-ticket-note">Enter a quantity or use a quick-buy amount. Estimated total updates automatically.</p>
           </div>
 
           <section className="transaction-panel mt-5">
