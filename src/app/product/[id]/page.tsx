@@ -10,6 +10,7 @@ import { useBasket } from "@/components/BasketProvider";
 
 type Candle = { open: number; close: number; high: number; low: number; time: number; review?: string; user?: string };
 type Transaction = { id: number; buyer: string; amount: number; time: number };
+type ReviewPopup = { user: string; review: string; time: number; left: number; top: number; width: number; above: boolean };
 
 function generateCandles(base: number, sold: number): Candle[] {
   const candles: Candle[] = [];
@@ -92,7 +93,7 @@ export default function ProductPage() {
   const [selectedColor, setSelectedColor] = useState(product?.colors[0].name || "");
   const [selectedSize, setSelectedSize] = useState(product?.sizes?.[0] || "");
   const [candles, setCandles] = useState<Candle[]>([]);
-  const [showReview, setShowReview] = useState<string | null>(null);
+  const [showReview, setShowReview] = useState<ReviewPopup | null>(null);
   const [animatedBoost, setAnimatedBoost] = useState(1);
   const [pumpBoost, setPumpBoost] = useState(0);
   const [exploding, setExploding] = useState(false);
@@ -110,6 +111,7 @@ export default function ProductPage() {
       setSelectedColor(product.colors[0].name);
       setSelectedSize(product.sizes?.[0] || "");
       setBuyAmount("1");
+      setShowReview(null);
       previewBoostRef.current = 1;
       setAnimatedBoost(1);
       setPumpBoost(0);
@@ -126,6 +128,12 @@ export default function ProductPage() {
   useEffect(() => {
     const timer = window.setInterval(() => setClock(Date.now()), 15000);
     return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const dismiss = () => setShowReview(null);
+    window.addEventListener("resize", dismiss);
+    return () => window.removeEventListener("resize", dismiss);
   }, []);
 
   // Follow the newest candle even when the history buffer is already full.
@@ -175,6 +183,7 @@ export default function ProductPage() {
 
   const addToBasket = () => {
     if (buyQty < 1) return;
+    setShowReview(null);
     if (animRef.current !== null) cancelAnimationFrame(animRef.current);
     animRef.current = null;
     previewBoostRef.current = 1;
@@ -259,6 +268,21 @@ export default function ProductPage() {
   const priceTicks = Array.from({ length: 7 }, (_, i) => minP + (range * i) / 6);
   const timeTicks = displayCandles.filter((_, i) => i === lastIndex || (i % 6 === 0 && lastIndex - i >= 3));
 
+  const openReview = (candle: Candle, marker: SVGGElement) => {
+    const viewport = chartScrollRef.current;
+    if (!viewport || !candle.user || !candle.review) return;
+    const bounds = viewport.getBoundingClientRect();
+    const anchor = marker.getBoundingClientRect();
+    const x = anchor.left + anchor.width / 2 - bounds.left;
+    const y = anchor.top + anchor.height / 2 - bounds.top;
+    const width = Math.min(232, viewport.clientWidth - 12);
+    if (width <= 0) return;
+    const preferredLeft = x + 14 + width <= viewport.clientWidth - 6 ? x + 14 : x - width - 14;
+    const left = Math.max(6, Math.min(viewport.clientWidth - width - 6, preferredLeft));
+    const above = y + 14 + 112 > plot.top + plotH;
+    setShowReview({ user: candle.user, review: candle.review, time: candle.time, left, top: y + (above ? -14 : 14), width, above });
+  };
+
   return (
     <div className={`mx-auto min-h-screen max-w-[1700px] p-4 md:p-8 ${shaking ? "shake" : ""}`}>
       <div className="flex items-center justify-between mb-6">
@@ -322,7 +346,7 @@ export default function ProductPage() {
               <div className="chart-frame mt-4" onDoubleClick={() => {
                 const viewport = chartScrollRef.current;
                 if (viewport) viewport.scrollTo({ left: viewport.scrollWidth, behavior: "smooth" });
-              }} title="Scroll inside the plot to inspect history. Double-click the chart to return to the latest candle.">
+              }}>
                 <svg className="chart-price-axis" width={plot.left} height={h} viewBox={`0 0 ${plot.left} ${h}`} preserveAspectRatio="none" aria-hidden="true">
                   <rect x="0" y="0" width={plot.left} height={h} fill="#0a100c" />
                   {priceTicks.map((tick, i) => {
@@ -334,62 +358,95 @@ export default function ProductPage() {
                   })}
                   <text x="7" y="13" fill="#00ff88" fontSize="9" fontFamily="monospace">USD</text>
                 </svg>
-                <div ref={chartScrollRef} className="chart-plot-viewport">
-                  <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} className="block" role="img" aria-label="Scrollable candlestick price history">
-                    <defs><clipPath id="chart-plot-clip"><rect x="0" y={plot.top} width={plotW} height={plotH} /></clipPath></defs>
-                    <rect x="0" y={plot.top} width={plotW} height={plotH} fill="rgba(255,255,255,0.012)" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
-                    {priceTicks.map((tick, i) => {
-                      const y = priceY(tick);
-                      return <line key={`grid-price-${i}`} x1="0" y1={y} x2={plotW} y2={y} stroke="rgba(220,235,225,0.13)" strokeDasharray="3 5" />;
-                    })}
-                    {timeTicks.map((c) => {
-                      const candleIndex = displayCandles.indexOf(c);
-                      const x = candleX(candleIndex);
-                      const label = new Date(c.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-                      return <g key={`time-${candleIndex}`}>
-                        <line x1={x} y1={plot.top} x2={x} y2={plot.top + plotH} stroke="rgba(220,235,225,0.075)" strokeDasharray="2 6" />
-                        <text x={Math.max(24, Math.min(plotW - 24, x))} y={h - 12} textAnchor="middle" fill="#a6b2aa" fontSize="11" fontFamily="monospace">{label}</text>
-                      </g>;
-                    })}
-                    <g clipPath="url(#chart-plot-clip)">
-                      {displayCandles.map((c, i) => {
-                        const isLast = i === displayCandles.length - 1;
-                        const x = candleX(i);
-                        const yOpen = priceY(c.open);
-                        const yClose = priceY(c.close);
-                        const yHigh = priceY(Math.max(c.high, c.open, c.close));
-                        const yLow = priceY(Math.min(c.low, c.open, c.close));
-                        const isGreen = c.close >= c.open;
-                        const candleH = Math.max(Math.abs(yClose - yOpen), 3);
-                        const yBody = Math.min(yOpen, yClose);
-                        return <g key={c.time} className={isLast && exploding ? "candle-explode" : ""}>
-                          <line x1={x} y1={yHigh} x2={x} y2={yLow} stroke={isGreen ? "#00ff88" : "#ff4563"} strokeWidth={isLast && exploding ? 5 : 2} strokeLinecap="round" />
-                          <rect x={x - 8} y={yBody} width="16" height={candleH} fill={isGreen ? (exploding && isLast ? "#aaffcc" : "#00ff88") : "#ff4563"} stroke={isGreen ? "#00cc66" : "#d52d4d"} strokeWidth={exploding && isLast ? 3 : 1.2} rx="1.5" />
-                          {c.user && !isLast && <g>
-                            <circle cx={x} cy={yHigh - 12} r="8" fill="#333" stroke="#fff" strokeWidth="1" className="cursor-pointer" onMouseEnter={() => setShowReview(c.review || null)} onMouseLeave={() => setShowReview(null)} />
-                            <text x={x} y={yHigh - 8} textAnchor="middle" fontSize="8" fill="#fff">{c.user[0]?.toUpperCase()}</text>
-                          </g>}
+                <div className="relative min-w-0 overflow-hidden" onClick={() => setShowReview(null)} onMouseLeave={() => setShowReview(null)}>
+                  <div ref={chartScrollRef} className="chart-plot-viewport" onScroll={() => setShowReview(null)}>
+                    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} className="block" role="img" aria-label="Scrollable candlestick price history">
+                      <defs><clipPath id="chart-plot-clip"><rect x="0" y={plot.top} width={plotW} height={plotH} /></clipPath></defs>
+                      <rect x="0" y={plot.top} width={plotW} height={plotH} fill="rgba(255,255,255,0.012)" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
+                      {priceTicks.map((tick, i) => {
+                        const y = priceY(tick);
+                        return <line key={`grid-price-${i}`} x1="0" y1={y} x2={plotW} y2={y} stroke="rgba(220,235,225,0.13)" strokeDasharray="3 5" />;
+                      })}
+                      {timeTicks.map((c) => {
+                        const candleIndex = displayCandles.indexOf(c);
+                        const x = candleX(candleIndex);
+                        const label = new Date(c.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                        return <g key={`time-${candleIndex}`}>
+                          <line x1={x} y1={plot.top} x2={x} y2={plot.top + plotH} stroke="rgba(220,235,225,0.075)" strokeDasharray="2 6" />
+                          <text x={Math.max(24, Math.min(plotW - 24, x))} y={h - 12} textAnchor="middle" fill="#a6b2aa" fontSize="11" fontFamily="monospace">{label}</text>
                         </g>;
                       })}
-                      {exploding && Array.from({ length: 14 }).map((_, pi) => {
-                        const angle = (pi / 14) * Math.PI * 2;
-                        const distance = 34 + (pi % 4) * 13;
-                        const style = {
-                          "--tx": `${Math.cos(angle) * distance}px`,
-                          "--ty": `${Math.sin(angle) * distance - 24}px`,
-                          animationDelay: `${pi * 0.018}s`,
-                        } as CSSProperties;
-                        return <circle key={`${particleKey}-${pi}`} cx={lastCandleX} cy={lastCandleY} r={pi % 3 === 0 ? 3.5 : 2.5} className="chart-particle" style={style} />;
-                      })}
-                    </g>
-                  </svg>
+                      <g clipPath="url(#chart-plot-clip)">
+                        {displayCandles.map((c, i) => {
+                          const isLast = i === displayCandles.length - 1;
+                          const x = candleX(i);
+                          const yOpen = priceY(c.open);
+                          const yClose = priceY(c.close);
+                          const yHigh = priceY(Math.max(c.high, c.open, c.close));
+                          const yLow = priceY(Math.min(c.low, c.open, c.close));
+                          const isGreen = c.close >= c.open;
+                          const candleH = Math.max(Math.abs(yClose - yOpen), 3);
+                          const yBody = Math.min(yOpen, yClose);
+                          return <g key={c.time} className={isLast && exploding ? "candle-explode" : ""}>
+                            <line x1={x} y1={yHigh} x2={x} y2={yLow} stroke={isGreen ? "#00ff88" : "#ff4563"} strokeWidth={isLast && exploding ? 5 : 2} strokeLinecap="round" />
+                            <rect x={x - 8} y={yBody} width="16" height={candleH} fill={isGreen ? (exploding && isLast ? "#aaffcc" : "#00ff88") : "#ff4563"} stroke={isGreen ? "#00cc66" : "#d52d4d"} strokeWidth={exploding && isLast ? 3 : 1.2} rx="1.5" />
+                            {c.user && c.review && !isLast && <g
+                              role="button"
+                              tabIndex={0}
+                              aria-label={`Review by ${c.user}: ${c.review}`}
+                              aria-describedby={showReview?.time === c.time ? "chart-review-tooltip" : undefined}
+                              className="cursor-pointer"
+                              onMouseEnter={(event) => openReview(c, event.currentTarget)}
+                              onMouseLeave={() => setShowReview(null)}
+                              onFocus={(event) => openReview(c, event.currentTarget)}
+                              onBlur={() => setShowReview(null)}
+                              onClick={(event) => { event.stopPropagation(); openReview(c, event.currentTarget); }}
+                              onKeyDown={(event) => {
+                                if (event.key === "Escape") setShowReview(null);
+                                if (event.key === "Enter" || event.key === " ") {
+                                  event.preventDefault();
+                                  openReview(c, event.currentTarget);
+                                }
+                              }}
+                            >
+                              <circle cx={x} cy={Math.max(plot.top + 9, yHigh - 12)} r="8" fill="#222c26" stroke="#8fbcaa" strokeWidth="1" />
+                              <text x={x} y={Math.max(plot.top + 9, yHigh - 12) + 3} textAnchor="middle" fontSize="8" fontWeight="700" fill="#e0eee6" pointerEvents="none">{c.user[0]?.toUpperCase()}</text>
+                            </g>}
+                          </g>;
+                        })}
+                        {exploding && Array.from({ length: 14 }).map((_, pi) => {
+                          const angle = (pi / 14) * Math.PI * 2;
+                          const distance = 34 + (pi % 4) * 13;
+                          const style = {
+                            "--tx": `${Math.cos(angle) * distance}px`,
+                            "--ty": `${Math.sin(angle) * distance - 24}px`,
+                            animationDelay: `${pi * 0.018}s`,
+                          } as CSSProperties;
+                          return <circle key={`${particleKey}-${pi}`} cx={lastCandleX} cy={lastCandleY} r={pi % 3 === 0 ? 3.5 : 2.5} className="chart-particle" style={style} />;
+                        })}
+                      </g>
+                    </svg>
+                  </div>
+                  {showReview && (
+                    <div
+                      id="chart-review-tooltip"
+                      role="tooltip"
+                      className="pointer-events-none absolute z-10 overflow-hidden rounded-md border border-white/15 bg-[#141b17] p-2.5 shadow-xl"
+                      style={{ left: showReview.left, top: showReview.top, width: showReview.width, maxHeight: 112, transform: showReview.above ? "translateY(-100%)" : undefined }}
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#43806a] bg-[#233c31] text-[11px] font-bold text-[#b9eed3]">
+                          {showReview.user[0]?.toUpperCase()}
+                        </div>
+                        <span className="min-w-0 flex-1 truncate text-[11px] font-bold text-[#e6eee9]">{showReview.user}</span>
+                        <time className="shrink-0 font-mono text-[10px] text-[#8b9d93]">{new Date(showReview.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+                      </div>
+                      <p className="mt-2 break-words text-[12px] leading-[1.4] text-[#e0e8e3]">{showReview.review}</p>
+                    </div>
+                  )}
                 </div>
                 <div className="chart-axis-hint" style={{ position: "static", width: "100%", minWidth: 0 }}>SCROLL INSIDE CHART TO EXPLORE HISTORY <span>DOUBLE-CLICK TO RETURN TO LIVE</span></div>
               </div>
-
-              {showReview && (
-                <div className="mt-2 p-2 bg-black/70 rough-border text-sm">{showReview}</div>
-              )}
             </div>
 
             <div className="trade-ticket min-w-0">
