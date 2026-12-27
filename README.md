@@ -10,3 +10,23 @@ Trading style apparel e-commerce prototype.
 - Mock basket, leaderboard, payments
 
 Deployed on Vercel.
+
+
+## Global status footer
+
+Configure the official HTTPS social profile URLs in Vercel (or `.env.local`):
+- `NEXT_PUBLIC_R2R_INSTAGRAM_URL`
+- `NEXT_PUBLIC_R2R_X_URL`
+- `NEXT_PUBLIC_R2R_TIKTOK_URL`
+- `NEXT_PUBLIC_R2R_DISCORD_URL`
+
+Unconfigured icons remain inactive. Redeploy after changing public variables.
+
+To enable the real visitor estimate, connect an Upstash Redis database and configure
+`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` as server-only environment
+variables (the equivalent `KV_REST_API_URL` and `KV_REST_API_TOKEN` are also accepted).
+The status bar counts distinct anonymous browser sessions with a visible-tab heartbeat
+in the last 90 seconds, not unique people. Open tabs in the same browser share a
+short-lived random identifier. Counts refresh every 30 seconds, and idle Redis
+presence data expires after three minutes. Preview and production counts are separated.
+The footer shows an unavailable or unconnected state rather than fabricated numbers.

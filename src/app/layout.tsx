@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { SiteFooter } from "@/components/SiteFooter";
 import { BasketProvider } from "@/components/BasketProvider";
 import { SiteHeader, WatchlistProvider } from "@/components/MarketShell";
 
@@ -28,6 +29,7 @@ export default function RootLayout({
           <WatchlistProvider>
             <SiteHeader />
             {children}
+            <SiteFooter />
           </WatchlistProvider>
         </BasketProvider>
       </body>

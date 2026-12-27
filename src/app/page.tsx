@@ -85,12 +85,6 @@ export default function Home() {
         <div className="manifesto-side"><MarketLine /><p>Not here to predict the next candle. Here for the culture around it. A little conviction, a little chaos, and a uniform for the ride.</p><Link href="/about" className="text-link">Read the thesis <span>↗</span></Link></div>
       </section>
 
-      <footer className="site-footer">
-        <Link href="/" className="footer-brand">RUGS<span>2</span>RICHES®</Link>
-        <span>BUY THE DIP. HOLD THE RUG.</span>
-        <div><Link href="/shop">SHOP</Link><Link href="/about">ABOUT</Link><Link href="/leaderboard">LEADERBOARD</Link></div>
-        <small>© 2026 RUGS2RICHES. ALL POSITIONS RESERVED.</small>
-      </footer>
     </main>
   );
 }

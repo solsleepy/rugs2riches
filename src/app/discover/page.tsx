@@ -123,11 +123,7 @@ export default function DiscoverPage() {
         <div className="discover-list-foot"><span>END OF CURRENT LISTINGS</span><span>R2R MARKET / 001</span></div>
       </section>
 
-      <footer className="discover-footer">
-        <Link href="/" className="discover-brand">RUGS<span>2</span>RICHES®</Link>
-        <span>BUY THE DIP. HOLD THE RUG.</span>
-        <span className="demo-disclaimer">SIMULATED MARKET MOVES · NOT LIVE FINANCIAL DATA</span>
-      </footer>
+      <p className="r2r-discover-disclaimer">SIMULATED MARKET MOVES · NOT LIVE FINANCIAL DATA</p>
     </main>
   );
 }

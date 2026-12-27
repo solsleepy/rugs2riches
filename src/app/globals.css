@@ -613,7 +613,7 @@ a { color: inherit; text-decoration: none; }
 :root { --r2r-nav-height: 88px; --r2r-drawer-height: 0px; }
 body:has(.r2r-site-header[data-compact="true"]) { --r2r-nav-height: 56px; }
 body:has(.r2r-site-header[data-drawer-open="true"]) { --r2r-drawer-height: 46px; }
-.r2r-terminal-column { height: calc(100dvh - var(--r2r-nav-height) - var(--r2r-drawer-height) - 32px); min-height: 320px; transition: height .22s ease; }
+.r2r-terminal-column { height: calc(100dvh - var(--r2r-nav-height) - var(--r2r-drawer-height) - var(--r2r-footer-height) - 32px); min-height: 320px; transition: height .22s ease; }
 @media (max-width: 900px) {
   .r2r-nav-row { height: 64px; gap: 8px; }
   .r2r-header-inner { padding: 0 12px; }
@@ -626,7 +626,7 @@ body:has(.r2r-site-header[data-drawer-open="true"]) { --r2r-drawer-height: 46px;
   .discover-row { grid-template-columns:25px 50px minmax(120px,1.4fr) repeat(3,minmax(65px,.6fr)) 30px; }
 }
 @media (max-width: 767px) {
-  .r2r-terminal-column { height: calc(100dvh - var(--r2r-nav-height) - var(--r2r-drawer-height) - 70px); }
+  .r2r-terminal-column { height: calc(100dvh - var(--r2r-nav-height) - var(--r2r-drawer-height) - var(--r2r-footer-height) - 70px); }
 }
 @media (max-width: 640px) {
   .r2r-header-inner, .r2r-site-header[data-compact="true"] .r2r-header-inner { padding: 0 10px; }
@@ -686,4 +686,47 @@ body:has(.r2r-site-header[data-drawer-open="true"]) { --r2r-drawer-height: 46px;
   .r2r-nav-link svg { width: 17px; height: 17px; }
   .r2r-site-header[data-compact="true"] .brand-mark, .r2r-site-header[data-compact="false"] .r2r-brand .brand-mark { width: 27px; height: 27px; }
   .r2r-site-header[data-compact="false"] .r2r-brand { gap: 4px; font-size: 12px; }
+}
+
+
+/* Global market-style status bar, present on every route. */
+:root { --r2r-footer-height: calc(40px + env(safe-area-inset-bottom, 0px)); }
+html { scroll-padding-bottom: var(--r2r-footer-height); }
+body { padding-bottom: var(--r2r-footer-height); }
+.r2r-status-footer {
+  position: fixed; z-index: 65; inset: auto 0 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: rgba(10, 14, 11, .97); border-top: 1px solid var(--line);
+  backdrop-filter: blur(12px);
+  font: 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .07em; color: #a0aba2;
+}
+.r2r-status-inner {
+  max-width: 1800px; height: 40px; margin-inline: auto; padding: 0 24px;
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
+}
+.r2r-footer-socials { display: flex; align-items: center; gap: 6px; }
+.r2r-footer-label { margin-right: 8px; font-size: 9px; color: #8b948c; }
+.r2r-social-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; color: #a2aca4; border-radius: 4px;
+  transition: color .18s, background .18s;
+}
+a.r2r-social-icon:hover, a.r2r-social-icon:focus-visible { color: var(--green); background: rgba(0,255,136,.08); }
+.r2r-social-icon.is-unconfigured { color: #68736b; cursor: default; }
+.r2r-footer-copyright { font-size: 9px; white-space: nowrap; color: #89948c; }
+.r2r-footer-copyright > span { color: var(--green); }
+.r2r-footer-presence { justify-self: end; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.r2r-footer-presence b { font-size: 12px; font-variant-numeric: tabular-nums; }
+.r2r-footer-presence small { color: #89948c; font-size: 8px; }
+.r2r-presence-dot { flex: 0 0 7px; width: 7px; height: 7px; border-radius: 50%; background: #66736a; }
+.r2r-footer-presence.is-live b { color: var(--green); }
+.r2r-footer-presence.is-live .r2r-presence-dot { background: var(--green); box-shadow: 0 0 9px rgba(0,255,136,.65); }
+.r2r-discover-disclaimer { border-top: 1px solid var(--line); padding: 20px 0; color: var(--muted); font: 9px/1.6 ui-monospace, monospace; letter-spacing: .08em; }
+@media (max-width: 640px) {
+  .r2r-status-inner { display: flex; justify-content: space-between; padding-inline: 10px; gap: 8px; }
+  .r2r-footer-copyright, .r2r-footer-label { display: none; }
+  .r2r-footer-socials { gap: 2px; }
+  .r2r-social-icon { width: 28px; }
+  .r2r-footer-presence { gap: 5px; font-size: 9px; }
 }
