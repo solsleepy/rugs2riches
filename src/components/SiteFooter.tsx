@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 type SocialName = "Instagram" | "X" | "TikTok" | "Discord";
 const socials: { name: SocialName; url: string | undefined }[] = [
   { name: "Instagram", url: process.env.NEXT_PUBLIC_R2R_INSTAGRAM_URL },
-  { name: "X", url: process.env.NEXT_PUBLIC_R2R_X_URL },
+  { name: "X", url: process.env.NEXT_PUBLIC_R2R_X_URL || "https://x.com/getRugs2Riches" },
   { name: "TikTok", url: process.env.NEXT_PUBLIC_R2R_TIKTOK_URL },
   { name: "Discord", url: process.env.NEXT_PUBLIC_R2R_DISCORD_URL },
 ];
