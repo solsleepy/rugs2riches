@@ -730,3 +730,52 @@ a.r2r-social-icon:hover, a.r2r-social-icon:focus-visible { color: var(--green); 
   .r2r-social-icon { width: 28px; }
   .r2r-footer-presence { gap: 5px; font-size: 9px; }
 }
+
+
+/* Larger, more legible market listings. Keep the desktop table aligned,
+   then reflow the primary details into spacious mobile rows. */
+.discover-row {
+  min-height: 144px; padding: 14px 16px; gap: 16px;
+  grid-template-columns: 30px 116px minmax(140px, 1.7fr) repeat(4, minmax(76px, .7fr)) 36px;
+  cursor: pointer;
+}
+.discover-thumb {
+  width: 116px; height: 116px; overflow: hidden; border-radius: 6px;
+  background: radial-gradient(circle at 50% 48%, rgba(255,255,255,.32), rgba(255,255,255,.12) 48%, #101411 83%);
+}
+.discover-name strong { font-size: 19px; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
+.discover-name > span { font-size: 11px; line-height: 1.45; color: #a2ada5; }
+.discover-rank { font-size: 12px; color: #a0aba2; }
+.discover-stat { gap: 8px; min-width: 0; }
+.discover-stat > span { font-size: 10px; letter-spacing: .02em; color: #9aa89e; }
+.discover-stat strong { font-size: 17px; line-height: 1.15; }
+.r2r-discover-star { width: 36px; height: 36px; }
+.discover-list-head, .discover-list-foot { font-size: 10px; color: #87948a; }
+.discover-search input, .discover-category select { font-size: 14px; }
+.discover-category { font-size: 11px; }
+.discover-sort button { font-size: 12px; }
+@media (max-width: 1100px) {
+  .discover-row { gap: 10px; padding-inline: 12px; grid-template-columns: 24px 116px minmax(112px, 1.5fr) repeat(4, minmax(67px, .7fr)) 36px; }
+  .discover-stat > span { font-size: 9px; }
+  .discover-stat strong { font-size: 15px; }
+}
+@media (max-width: 900px) {
+  .discover-row { min-height: 122px; grid-template-columns: 22px 96px minmax(108px,1.5fr) repeat(3,minmax(64px,.7fr)) 32px; gap: 9px; padding: 12px 8px; }
+  .discover-thumb { width: 96px; height: 96px; }
+  .discover-name strong { font-size: 16px; }
+  .discover-name > span { font-size: 10px; }
+  .r2r-discover-star { width: 32px; height: 32px; }
+}
+@media (max-width: 640px) {
+  .discover-row { min-height: 112px; grid-template-columns: 84px minmax(0,1fr) 32px; grid-template-rows: auto auto; gap: 7px 12px; padding: 12px 6px; }
+  .discover-rank { display: none; }
+  .discover-thumb { grid-column: 1; grid-row: 1 / 3; width: 84px; height: 84px; }
+  .discover-name { grid-column: 2; grid-row: 1; align-self: end; gap: 4px; }
+  .discover-name strong { font-size: 16px; }
+  .discover-name > span { font-size: 10px; }
+  .discover-price { grid-column: 2; grid-row: 2; align-self: start; align-items: baseline; flex-direction: row; flex-wrap: wrap; gap: 4px 8px; }
+  .discover-price strong { font-size: 16px; }
+  .discover-stat > span { font-size: 9px; }
+  .r2r-discover-star { grid-column: 3; grid-row: 1 / 3; }
+  .discover-list-head, .discover-list-foot { font-size: 9px; padding-inline: 6px; gap: 8px; }
+}

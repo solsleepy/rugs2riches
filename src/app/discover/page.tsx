@@ -25,7 +25,7 @@ function ListingRow({ product, rank }: { product: Product; rank: number }) {
       <Link href={`/product/${product.id}`} className="r2r-row-link" aria-label={`View ${product.name}`} />
       <span className="discover-rank">{String(rank + 1).padStart(2, "0")}</span>
       <div className="discover-thumb">
-        <Image src={product.image} alt={product.name} fill sizes="64px" className="object-contain p-1" />
+        <Image src={product.image} alt={product.name} fill sizes="(max-width: 640px) 84px, (max-width: 900px) 96px, 116px" className="object-contain p-1.5" />
       </div>
       <div className="discover-name">
         <strong>{product.name}</strong>

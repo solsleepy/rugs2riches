@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { products, getCurrentPrice, Product } from "@/lib/products";
 import { useBasket } from "@/components/BasketProvider";
@@ -10,6 +11,16 @@ import { StarButton } from "@/components/MarketShell";
 
 function ProductRow({ product }: { product: Product }) {
   const { addItem } = useBasket();
+  const router = useRouter();
+  const productHref = `/product/${product.id}`;
+
+  const openListing = (event: React.MouseEvent<HTMLDivElement>) => {
+    const target = event.target;
+    // Keep the preview, star, info and quick-buy controls independent, including their portals.
+    if (event.defaultPrevented || !(target instanceof Element) || !event.currentTarget.contains(target) || target.closest("button, a, [data-row-action]")) return;
+    if (window.getSelection()?.toString()) return;
+    router.push(productHref);
+  };
   const [hovered, setHovered] = useState(false);
   const [tapPreview, setTapPreview] = useState(false);
   const [colorHover, setColorHover] = useState<string | null>(null);
@@ -212,7 +223,7 @@ function ProductRow({ product }: { product: Product }) {
   ) : null;
 
   return (
-    <div className={`flex items-center gap-3 px-3 py-4 lg:py-5 hover:bg-white/[0.03] transition-colors relative group border-b border-white/[0.07] ${shaking ? "shake" : ""}`}>
+    <div className={`flex items-center gap-3 px-3 py-4 lg:py-5 hover:bg-white/[0.03] transition-colors relative group border-b border-white/[0.07] cursor-pointer ${shaking ? "shake" : ""}`} onClick={openListing}>
       <div className="relative shrink-0">
       <button
         ref={iconRef}
@@ -248,7 +259,7 @@ function ProductRow({ product }: { product: Product }) {
       {imagePopup}
 
       <div className="flex-1 min-w-0">
-        <Link href={`/product/${product.id}`} className="block font-semibold text-base xl:text-lg leading-tight line-clamp-2 break-words group-hover:text-green-400 transition-colors">
+        <Link href={productHref} className="block font-semibold text-base xl:text-lg leading-tight line-clamp-2 break-words group-hover:text-green-400 transition-colors">
           {product.name}
         </Link>
         <div className="flex flex-wrap items-center gap-1.5 mt-2">
@@ -264,6 +275,7 @@ function ProductRow({ product }: { product: Product }) {
           {colorHover && <span className="text-xs ml-1 opacity-60">{colorHover}</span>}
           <div
             ref={descRef}
+            data-row-action
             className="ml-1 w-4 h-4 flex items-center justify-center text-[10px] border border-white/30 rounded-full cursor-pointer opacity-60 hover:opacity-100"
             onMouseEnter={handleDescEnter}
             onMouseLeave={handleDescLeave}
