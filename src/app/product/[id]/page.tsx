@@ -8,9 +8,9 @@ import Image from "next/image";
 import { getProduct, getCurrentPrice } from "@/lib/products";
 import { useBasket } from "@/components/BasketProvider";
 
-type Candle = { open: number; close: number; high: number; low: number; time: number; review?: string; user?: string };
+type Candle = { open: number; close: number; high: number; low: number; time: number; review?: string; user?: string; reviewTime?: number };
 type Transaction = { id: number; buyer: string; amount: number; time: number };
-type ReviewPopup = { user: string; review: string; time: number; left: number; top: number; width: number; above: boolean };
+type ReviewPopup = { user: string; review: string; time: number; candleTime: number; left: number; top: number; width: number; above: boolean };
 
 function generateCandles(base: number, sold: number): Candle[] {
   const candles: Candle[] = [];
@@ -184,12 +184,15 @@ export default function ProductPage() {
   const addToBasket = () => {
     if (buyQty < 1) return;
     setShowReview(null);
+    const viewport = chartScrollRef.current;
+    if (viewport) viewport.scrollLeft = viewport.scrollWidth;
     if (animRef.current !== null) cancelAnimationFrame(animRef.current);
     animRef.current = null;
     previewBoostRef.current = 1;
     setAnimatedBoost(1);
     addItem(product.id, selectedColor, buyQty);
-    setTransactions((prev) => [{ id: Date.now(), buyer: "you", amount: actualBuyTotal, time: Date.now() }, ...prev].slice(0, 12));
+    const purchaseTime = Date.now();
+    setTransactions((prev) => [{ id: purchaseTime, buyer: "you", amount: actualBuyTotal, time: purchaseTime }, ...prev].slice(0, 12));
     playTone(520, 0.15, "square");
     playTone(780, 0.12, "sine");
     playTone(1040, 0.1, "triangle");
@@ -202,8 +205,8 @@ export default function ProductPage() {
     const peak = nominalImpact * (0.88 + Math.random() * 0.24);
     const settledLift = peak * (0.78 + Math.random() * 0.12);
     const lowerWick = Math.min(0.003, peak * (0.1 + Math.random() * 0.08));
-    // Store the settled purchase candle and its actual high in history.
-    // The animation only supplies the temporary difference above its close.
+    // Keep the current candle and store its settled close and highest wick.
+    // The animation supplies only the temporary difference above its close.
     const peakOvershoot = (1 + peak) / (1 + settledLift) - 1;
     setPumpBoost(peakOvershoot);
 
@@ -224,16 +227,20 @@ export default function ProductPage() {
     shakeTimerRef.current = window.setTimeout(() => setShaking(false), 350);
 
     setCandles((prev) => {
-      const last = prev[prev.length - 1] || { close: currentPrice, time: Date.now() };
-      return [...prev, {
-        open: last.close,
+      const last = prev[prev.length - 1];
+      if (!last) return prev;
+      // A buy is an update to the live candle, not a new time interval.
+      // Keep its opening price, timestamp and prior extremes intact.
+      const next: Candle = {
+        ...last,
         close: last.close * (1 + settledLift),
-        high: last.close * (1 + peak),
-        low: last.close * (1 - lowerWick),
-        time: last.time + 5 * 60 * 1000,
+        high: Math.max(last.high, last.close * (1 + peak)),
+        low: Math.min(last.low, last.close * (1 - lowerWick)),
         review: "You just bought this!",
         user: "you",
-      }].slice(-64);
+        reviewTime: purchaseTime,
+      };
+      return [...prev.slice(0, -1), next];
     });
   };
 
@@ -280,7 +287,7 @@ export default function ProductPage() {
     const preferredLeft = x + 14 + width <= viewport.clientWidth - 6 ? x + 14 : x - width - 14;
     const left = Math.max(6, Math.min(viewport.clientWidth - width - 6, preferredLeft));
     const above = y + 14 + 112 > plot.top + plotH;
-    setShowReview({ user: candle.user, review: candle.review, time: candle.time, left, top: y + (above ? -14 : 14), width, above });
+    setShowReview({ user: candle.user, review: candle.review, time: candle.reviewTime ?? candle.time, candleTime: candle.time, left, top: y + (above ? -14 : 14), width, above });
   };
 
   return (
@@ -330,20 +337,20 @@ export default function ProductPage() {
         </div>
 
         <div className="min-w-0">
-          <div className="grid min-w-0 items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(220px,250px)]">
-            <div className="terminal-bg rough-border relative min-w-0 p-3 sm:p-4">
-              <div className="flex justify-between items-end mb-2">
-                <div>
-                  <div className="text-sm opacity-70">Price</div>
-                  <div className="text-4xl font-bold text-green-400">${currentPrice.toFixed(2)}</div>
-                </div>
-                <div className="text-right">
-                  <div className="text-sm opacity-70">Stock</div>
-                  <div>{product.stock - product.sold} / {product.stock}</div>
-                </div>
+          <div className="terminal-bg rough-border relative min-w-0 p-3 sm:p-4">
+            <div className="flex justify-between items-end mb-4">
+              <div>
+                <div className="text-sm opacity-70">Price</div>
+                <div className="text-4xl font-bold text-green-400">${currentPrice.toFixed(2)}</div>
               </div>
+              <div className="text-right">
+                <div className="text-sm opacity-70">Stock</div>
+                <div>{product.stock - product.sold} / {product.stock}</div>
+              </div>
+            </div>
 
-              <div className="chart-frame mt-4" onDoubleClick={() => {
+            <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(220px,250px)] md:items-stretch">
+              <div className="chart-frame" onDoubleClick={() => {
                 const viewport = chartScrollRef.current;
                 if (viewport) viewport.scrollTo({ left: viewport.scrollWidth, behavior: "smooth" });
               }}>
@@ -387,14 +394,14 @@ export default function ProductPage() {
                           const isGreen = c.close >= c.open;
                           const candleH = Math.max(Math.abs(yClose - yOpen), 3);
                           const yBody = Math.min(yOpen, yClose);
-                          return <g key={c.time} className={isLast && exploding ? "candle-explode" : ""}>
+                          return <g key={isLast ? `${c.time}-${particleKey}` : c.time} className={isLast && exploding ? "candle-explode" : ""}>
                             <line x1={x} y1={yHigh} x2={x} y2={yLow} stroke={isGreen ? "#00ff88" : "#ff4563"} strokeWidth={isLast && exploding ? 5 : 2} strokeLinecap="round" />
                             <rect x={x - 8} y={yBody} width="16" height={candleH} fill={isGreen ? (exploding && isLast ? "#aaffcc" : "#00ff88") : "#ff4563"} stroke={isGreen ? "#00cc66" : "#d52d4d"} strokeWidth={exploding && isLast ? 3 : 1.2} rx="1.5" />
-                            {c.user && c.review && !isLast && <g
+                            {c.user && c.review && (!isLast || !exploding) && <g
                               role="button"
                               tabIndex={0}
                               aria-label={`Review by ${c.user}: ${c.review}`}
-                              aria-describedby={showReview?.time === c.time ? "chart-review-tooltip" : undefined}
+                              aria-describedby={showReview?.candleTime === c.time ? "chart-review-tooltip" : undefined}
                               className="cursor-pointer"
                               onMouseEnter={(event) => openReview(c, event.currentTarget)}
                               onMouseLeave={() => setShowReview(null)}
@@ -447,50 +454,50 @@ export default function ProductPage() {
                 </div>
                 <div className="chart-axis-hint" style={{ position: "static", width: "100%", minWidth: 0 }}>SCROLL INSIDE CHART TO EXPLORE HISTORY <span>DOUBLE-CLICK TO RETURN TO LIVE</span></div>
               </div>
-            </div>
 
-            <div className="trade-ticket min-w-0">
-              <div className="trade-ticket-tabs">
-                <span className="active">BUY</span>
-                <span className="inactive">SELL</span>
-                <span className="ticket-chevron">⌄</span>
+              <div className="trade-ticket min-w-0 flex flex-col">
+                <div className="trade-ticket-tabs">
+                  <span className="active">BUY</span>
+                  <span className="inactive">SELL</span>
+                  <span className="ticket-chevron">⌄</span>
+                </div>
+                <div className="trade-ticket-label">MARKET <span>PRODUCT PURCHASE</span></div>
+                <label className="trade-amount-label" htmlFor="buy-amount">
+                  <span>QUANTITY</span>
+                  <input
+                    id="buy-amount"
+                    type="number"
+                    min="0"
+                    max={availableStock}
+                    step="1"
+                    value={buyAmount}
+                    onChange={(event) => updateQuantity(event.target.value)}
+                    aria-label="Quantity of units to purchase"
+                  />
+                </label>
+                <div className="trade-quick-amounts" style={{ gridTemplateColumns: "minmax(30px, .7fr) repeat(2, minmax(0, 1fr)) minmax(30px, .7fr)" }}>
+                  <button type="button" aria-label="Decrease quantity by one" title="Decrease quantity" disabled={buyQty <= 1} onClick={() => updateQuantity(String(buyQty - 1))} style={{ fontSize: 18, opacity: buyQty <= 1 ? 0.4 : 1 }}>↓</button>
+                  {[1, 2].map((amount) => (
+                    <button type="button" key={amount} disabled={availableStock < amount} aria-pressed={buyQty === amount} onClick={() => updateQuantity(String(amount))} style={buyQty === amount ? { color: "#2bdbab", background: "rgba(43,219,171,.10)" } : undefined}>{amount} {amount === 1 ? "UNIT" : "UNITS"}</button>
+                  ))}
+                  <button type="button" aria-label="Increase quantity by one" title="Increase quantity" disabled={buyQty >= availableStock} onClick={() => updateQuantity(String(buyQty + 1))} style={{ fontSize: 18, opacity: buyQty >= availableStock ? 0.4 : 1 }}>↑</button>
+                </div>
+                <div className="trade-estimate">
+                  <span>SELECTED <b>{buyQty} {buyQty === 1 ? "UNIT" : "UNITS"}</b></span>
+                  <span>UNIT PRICE <b>${currentPrice.toFixed(2)}</b></span>
+                  <span>STOCK <b>{product.stock - product.sold}</b></span>
+                </div>
+                <button
+                  onClick={addToBasket}
+                  disabled={parsedBuyAmount < 1 || buyQty < 1 || product.stock - product.sold <= 0}
+                  className="trade-buy-button mt-auto"
+                  style={{ flexDirection: "column", gap: 4, padding: "10px 12px" }}
+                >
+                  <span style={{ font: "inherit", textAlign: "center" }}>{inBasket ? "ADD MORE TO BASKET" : "BUY " + product.name.toUpperCase()}</span>
+                  <span style={{ fontSize: 12, whiteSpace: "nowrap" }}>${actualBuyTotal.toFixed(2)}</span>
+                </button>
+                <p className="trade-ticket-note">Adjust quantity to preview the candle. The total updates before you buy.</p>
               </div>
-              <div className="trade-ticket-label">MARKET <span>PRODUCT PURCHASE</span></div>
-              <label className="trade-amount-label" htmlFor="buy-amount">
-                <span>QUANTITY</span>
-                <input
-                  id="buy-amount"
-                  type="number"
-                  min="0"
-                  max={availableStock}
-                  step="1"
-                  value={buyAmount}
-                  onChange={(event) => updateQuantity(event.target.value)}
-                  aria-label="Quantity of units to purchase"
-                />
-              </label>
-              <div className="trade-quick-amounts" style={{ gridTemplateColumns: "minmax(30px, .7fr) repeat(2, minmax(0, 1fr)) minmax(30px, .7fr)" }}>
-                <button type="button" aria-label="Decrease quantity by one" title="Decrease quantity" disabled={buyQty <= 1} onClick={() => updateQuantity(String(buyQty - 1))} style={{ fontSize: 18, opacity: buyQty <= 1 ? 0.4 : 1 }}>↓</button>
-                {[1, 2].map((amount) => (
-                  <button type="button" key={amount} disabled={availableStock < amount} aria-pressed={buyQty === amount} onClick={() => updateQuantity(String(amount))} style={buyQty === amount ? { color: "#2bdbab", background: "rgba(43,219,171,.10)" } : undefined}>{amount} {amount === 1 ? "UNIT" : "UNITS"}</button>
-                ))}
-                <button type="button" aria-label="Increase quantity by one" title="Increase quantity" disabled={buyQty >= availableStock} onClick={() => updateQuantity(String(buyQty + 1))} style={{ fontSize: 18, opacity: buyQty >= availableStock ? 0.4 : 1 }}>↑</button>
-              </div>
-              <div className="trade-estimate">
-                <span>SELECTED <b>{buyQty} {buyQty === 1 ? "UNIT" : "UNITS"}</b></span>
-                <span>UNIT PRICE <b>${currentPrice.toFixed(2)}</b></span>
-                <span>STOCK <b>{product.stock - product.sold}</b></span>
-              </div>
-              <button
-                onClick={addToBasket}
-                disabled={parsedBuyAmount < 1 || buyQty < 1 || product.stock - product.sold <= 0}
-                className="trade-buy-button"
-                style={{ flexDirection: "column", gap: 4, padding: "10px 12px" }}
-              >
-                <span style={{ font: "inherit", textAlign: "center" }}>{inBasket ? "ADD MORE TO BASKET" : "BUY " + product.name.toUpperCase()}</span>
-                <span style={{ fontSize: 12, whiteSpace: "nowrap" }}>${actualBuyTotal.toFixed(2)}</span>
-              </button>
-              <p className="trade-ticket-note">Adjust quantity to preview the candle. The total updates before you buy.</p>
             </div>
           </div>
 
