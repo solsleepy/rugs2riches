@@ -423,6 +423,58 @@ a { color: inherit; text-decoration: none; }
 }
 
 
+
+
+/* Fixed chart frame: price scale stays put; only candle history scrolls. */
+.chart-frame {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.1);
+  background: #0a100c;
+}
+.chart-price-axis {
+  display: block;
+  flex: none;
+  position: relative;
+  z-index: 2;
+  border-right: 1px solid rgba(255,255,255,.12);
+}
+.chart-plot-viewport {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0,255,136,.55) rgba(255,255,255,.06);
+  cursor: grab;
+}
+.chart-plot-viewport:active { cursor: grabbing; }
+.chart-plot-viewport svg { display: block; max-width: none; }
+.chart-axis-hint {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 7px 9px;
+  border-top: 1px solid rgba(255,255,255,.07);
+  color: #647168;
+  font: 8px ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .08em;
+  pointer-events: none;
+}
+.chart-axis-hint span { color: #00ff88; }
+.trade-amount-label .trade-currency { display: none; }
+@media(max-width:640px) {
+  .chart-frame { grid-template-columns: 60px minmax(0,1fr); }
+  .chart-price-axis { width:60px; }
+  .chart-axis-hint { font-size:7px; }
+}
+
 /* Product page trading ticket and activity */
 .trade-ticket {
   padding: 15px;
