@@ -61,7 +61,7 @@ export default function Home() {
       <section className="collection-section">
         <div className="section-heading">
           <div><div className="eyebrow"><span className="eyebrow-rule" /> THE CURRENT POSITIONS</div><h2>THE <span>COLLECTION.</span></h2></div>
-          <Link href="/shop" className="text-link collection-link">View all products <span>↗</span></Link>
+          <Link href="/discover" className="text-link collection-link">View all products <span>↗</span></Link>
         </div>
         <div className="product-grid">
           {featured.map((product, index) => (

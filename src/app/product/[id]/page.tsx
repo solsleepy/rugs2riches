@@ -295,7 +295,7 @@ export default function ProductPage() {
     <div className={`mx-auto min-h-screen max-w-[1700px] p-4 md:p-8 ${shaking ? "shake" : ""}`}>
       <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(230px,1fr)_minmax(0,3fr)]">
         <div className="grid min-w-0 items-start gap-4 sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)] sm:gap-6 xl:block">
-          <div className="relative w-full aspect-square max-w-md rough-border overflow-hidden">
+          <div className="relative w-full aspect-square max-w-md rough-border overflow-hidden r2r-product-backlight">
             <Image src={product.image} alt={product.name} fill className="object-contain p-4" unoptimized />
           </div>
           <div className="min-w-0 xl:mt-4">

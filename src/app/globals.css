@@ -779,3 +779,16 @@ a.r2r-social-icon:hover, a.r2r-social-icon:focus-visible { color: var(--green); 
   .r2r-discover-star { grid-column: 3; grid-row: 1 / 3; }
   .discover-list-head, .discover-list-foot { font-size: 9px; padding-inline: 6px; gap: 8px; }
 }
+
+
+/* Neutral white studio backlight behind every product preview.
+   This is a background layer, so the original artwork stays unchanged. */
+:root {
+  --r2r-product-backlight: radial-gradient(circle at 50% 48%, #9a9e9b 0%, #676d69 27%, #353b37 48%, #171c19 68%, #0a0d0b 88%);
+}
+.r2r-product-backlight,
+.hero-product-frame,
+.product-image-wrap,
+.discover-thumb {
+  background: var(--r2r-product-backlight);
+}

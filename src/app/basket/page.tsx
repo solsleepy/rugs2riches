@@ -32,7 +32,7 @@ export default function BasketPage() {
             return (
               <div key={`${item.productId}-${item.color}`} className="flex items-center gap-4 p-4 terminal-bg rough-border">
                 <div className="relative w-16 h-16 flex-shrink-0 rounded-md p-[1.5px] bg-white">
-                  <div className="w-full h-full bg-black rounded-[5px] overflow-hidden">
+                  <div className="w-full h-full rounded-[5px] overflow-hidden r2r-product-backlight">
                     <Image
                       src={p.image}
                       alt={p.name}

@@ -51,7 +51,7 @@ export default function CheckoutPage() {
             </div>
             {rows.map(({ item, product, total: lineTotal }) => (
               <div key={`${item.productId}-${item.color}`} className="flex items-center gap-4 border-b border-white/10 p-4 last:border-b-0">
-                <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded border border-white/10" style={{ background: product.image.endsWith(".png") ? "radial-gradient(circle at center, #777, #181b19 68%, #0a0c0b 90%)" : "#0a0c0b" }}>
+                <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded border border-white/10 r2r-product-backlight">
                   <Image src={product.image} alt={product.name} fill sizes="64px" className="object-contain p-1" unoptimized/>
                 </div>
                 <div className="min-w-0 flex-1">

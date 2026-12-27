@@ -35,9 +35,6 @@ function ProductRow({ product }: { product: Product }) {
   const buyRef = useRef<HTMLButtonElement>(null);
   const price = getCurrentPrice(product);
   const remaining = product.stock - product.sold;
-  const cutoutBackground = product.image.toLowerCase().endsWith(".png")
-    ? "radial-gradient(circle at center, rgba(255,255,255,.56) 0%, rgba(255,255,255,.35) 32%, rgba(255,255,255,.13) 55%, #0a0c0b 77%)"
-    : "#0a0c0b";
 
   const updatePopupPos = () => {
     if (!iconRef.current) return;
@@ -165,8 +162,8 @@ function ProductRow({ product }: { product: Product }) {
       aria-label={tapPreview ? `Image preview of ${product.name}` : undefined}
     >
       <div
-        className="absolute overflow-hidden rounded-xl border border-white/25 shadow-2xl animate-in fade-in zoom-in-95 duration-150"
-        style={{ top: popupPos.top, left: popupPos.left, width: popupPos.size, height: popupPos.size, background: cutoutBackground }}
+        className="absolute overflow-hidden rounded-xl border border-white/25 shadow-2xl animate-in fade-in zoom-in-95 duration-150 r2r-product-backlight"
+        style={{ top: popupPos.top, left: popupPos.left, width: popupPos.size, height: popupPos.size }}
       >
         <Image
           src={product.image}
@@ -230,8 +227,7 @@ function ProductRow({ product }: { product: Product }) {
         type="button"
         aria-label={`Preview ${product.name}`}
         aria-expanded={hovered}
-        className="relative h-20 w-20 lg:h-24 lg:w-24 2xl:h-28 2xl:w-28 flex-shrink-0 overflow-hidden rounded-lg border border-white/20 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-green-400"
-        style={{ background: cutoutBackground }}
+        className="relative h-20 w-20 lg:h-24 lg:w-24 2xl:h-28 2xl:w-28 flex-shrink-0 overflow-hidden rounded-lg border border-white/20 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-green-400 r2r-product-backlight"
         onPointerEnter={handleImagePointerEnter}
         onPointerLeave={(e) => { if (e.pointerType !== "touch") setHovered(false); }}
         onFocus={(e) => {
