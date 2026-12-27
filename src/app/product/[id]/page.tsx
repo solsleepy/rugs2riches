@@ -39,9 +39,15 @@ function generateCandles(base: number, sold: number): Candle[] {
   return candles;
 }
 
+let audioContext: AudioContext | undefined;
+
 function playTone(freq: number, duration = 0.08, type: OscillatorType = "sine") {
   try {
-    const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+    const AudioContextClass = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioContextClass) return;
+    if (!audioContext || audioContext.state === "closed") audioContext = new AudioContextClass();
+    const ctx = audioContext;
+    if (ctx.state === "suspended") void ctx.resume().catch(() => {});
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = type;
@@ -64,7 +70,6 @@ export default function ProductPage() {
   const id = params.id as string;
   const product = getProduct(id);
   const { addItem, items } = useBasket();
-  const [qty, setQty] = useState(1);
   const [buyAmount, setBuyAmount] = useState("1");
   const [transactions, setTransactions] = useState<Transaction[]>(() => {
     const now = Date.now();
@@ -82,14 +87,13 @@ export default function ProductPage() {
   const [showReview, setShowReview] = useState<string | null>(null);
   const [animatedBoost, setAnimatedBoost] = useState(1);
   const [pumpBoost, setPumpBoost] = useState(0);
-  const [peakBoost, setPeakBoost] = useState(0);
   const [exploding, setExploding] = useState(false);
   const [shaking, setShaking] = useState(false);
   const [particleKey, setParticleKey] = useState(0);
   const animRef = useRef<number | null>(null);
   const pumpAnimRef = useRef<number | null>(null);
-  const startBoost = useRef(1);
-  const targetBoost = useRef(1);
+  const previewBoostRef = useRef(1);
+  const shakeTimerRef = useRef<number | null>(null);
   const chartScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -97,7 +101,18 @@ export default function ProductPage() {
       setCandles(generateCandles(product.basePrice, product.sold));
       setSelectedColor(product.colors[0].name);
       setSelectedSize(product.sizes?.[0] || "");
+      setBuyAmount("1");
+      previewBoostRef.current = 1;
+      setAnimatedBoost(1);
+      setPumpBoost(0);
+      setExploding(false);
+      setShaking(false);
     }
+    return () => {
+      if (animRef.current !== null) cancelAnimationFrame(animRef.current);
+      if (pumpAnimRef.current !== null) cancelAnimationFrame(pumpAnimRef.current);
+      if (shakeTimerRef.current !== null) window.clearTimeout(shakeTimerRef.current);
+    };
   }, [product]);
 
   useEffect(() => {
@@ -105,45 +120,56 @@ export default function ProductPage() {
     return () => window.clearInterval(timer);
   }, []);
 
+  // Follow the newest candle even when the history buffer is already full.
+  const latestCandleTime = candles[candles.length - 1]?.time;
   useEffect(() => {
     const viewport = chartScrollRef.current;
     if (!viewport) return;
-    requestAnimationFrame(() => { viewport.scrollLeft = viewport.scrollWidth; });
-  }, [candles.length]);
-
-  useEffect(() => {
-    if (qty > 1) playTone(440 + qty * 30, 0.09, "triangle");
-    else playTone(320, 0.07, "sine");
-
-    startBoost.current = animatedBoost;
-    targetBoost.current = 1 + (qty - 1) * 0.012;
-    const startTime = performance.now();
-    const duration = 420;
-
-    const animate = (now: number) => {
-      const elapsed = now - startTime;
-      const t = Math.min(elapsed / duration, 1);
-      const eased = sineEase(t);
-      const current = startBoost.current + (targetBoost.current - startBoost.current) * eased;
-      setAnimatedBoost(current);
-      if (t < 1) animRef.current = requestAnimationFrame(animate);
-    };
-
-    if (animRef.current) cancelAnimationFrame(animRef.current);
-    animRef.current = requestAnimationFrame(animate);
-    return () => { if (animRef.current) cancelAnimationFrame(animRef.current); };
-  }, [qty]);
+    const frame = requestAnimationFrame(() => { viewport.scrollLeft = viewport.scrollWidth; });
+    return () => cancelAnimationFrame(frame);
+  }, [latestCandleTime]);
 
   if (!product) return <div className="p-8">Product not found. <Link href="/shop">Back to shop</Link></div>;
 
   const currentPrice = getCurrentPrice(product);
-  const displayPrice = Math.round(currentPrice * qty * 100) / 100;
-  const parsedBuyAmount = Math.max(0, Math.floor(Number.parseFloat(buyAmount) || 0));
-  const buyQty = Math.min(product.stock - product.sold, parsedBuyAmount);
+  const availableStock = Math.max(0, product.stock - product.sold);
+  const parsedBuyAmount = Math.max(0, Math.floor(Number(buyAmount) || 0));
+  const buyQty = Math.min(availableStock, parsedBuyAmount);
   const actualBuyTotal = Math.round(buyQty * currentPrice * 100) / 100;
   const inBasket = items.find((i) => i.productId === product.id && i.color === selectedColor);
 
+  // Every quantity control drives the same reversible, pre-purchase candle preview.
+  const updateQuantity = (value: string) => {
+    const nextQty = Math.min(availableStock, Math.max(0, Math.floor(Number(value) || 0)));
+    setBuyAmount(value === "" ? "" : String(nextQty));
+    if (nextQty === buyQty) return;
+
+    playTone(nextQty > 1 ? 440 + Math.min(nextQty, 30) * 30 : 320, 0.09, "triangle");
+    if (animRef.current !== null) cancelAnimationFrame(animRef.current);
+    const from = previewBoostRef.current;
+    const to = 1 + Math.max(0, nextQty - 1) * 0.012;
+    const start = performance.now();
+    const animate = (now: number) => {
+      const progress = Math.min(1, (now - start) / 420);
+      const boost = from + (to - from) * sineEase(progress);
+      previewBoostRef.current = boost;
+      setAnimatedBoost(boost);
+      if (progress < 1) animRef.current = requestAnimationFrame(animate);
+      else animRef.current = null;
+    };
+    animRef.current = requestAnimationFrame(animate);
+
+    // Keep the interactive preview visible, without moving the fixed price axis.
+    const viewport = chartScrollRef.current;
+    if (viewport) viewport.scrollLeft = viewport.scrollWidth;
+  };
+
   const addToBasket = () => {
+    if (buyQty < 1) return;
+    if (animRef.current !== null) cancelAnimationFrame(animRef.current);
+    animRef.current = null;
+    previewBoostRef.current = 1;
+    setAnimatedBoost(1);
     addItem(product.id, selectedColor, buyQty);
     setTransactions((prev) => [{ id: Date.now(), buyer: "you", amount: actualBuyTotal, time: Date.now() }, ...prev].slice(0, 12));
     playTone(520, 0.15, "square");
@@ -156,52 +182,40 @@ export default function ProductPage() {
 
     const peak = 0.045 + Math.random() * 0.035;
     const settledLift = peak * (0.72 + Math.random() * 0.14);
-    setPumpBoost(peak);
-    setPeakBoost(peak);
+    // Store the settled purchase candle and its actual high in history.
+    // The animation only supplies the temporary difference above its close.
+    const peakOvershoot = (1 + peak) / (1 + settledLift) - 1;
+    setPumpBoost(peakOvershoot);
 
-    setTimeout(() => {
-      const start = performance.now();
-      const settleDuration = 1400;
-      const startPump = peak;
+    if (pumpAnimRef.current !== null) cancelAnimationFrame(pumpAnimRef.current);
+    const start = performance.now();
+    const settle = (now: number) => {
+      const progress = Math.min(1, Math.max(0, (now - start - 180) / 1470));
+      setPumpBoost(peakOvershoot * (1 - sineEase(progress)));
+      if (progress < 1) pumpAnimRef.current = requestAnimationFrame(settle);
+      else {
+        pumpAnimRef.current = null;
+        setExploding(false);
+      }
+    };
+    pumpAnimRef.current = requestAnimationFrame(settle);
 
-      const settle = (now: number) => {
-        const elapsed = now - start;
-        const t = Math.min(elapsed / settleDuration, 1);
-        const eased = sineEase(t);
-        const current = settledLift + (startPump - settledLift) * (1 - eased);
-        setPumpBoost(current);
-        if (t < 1) {
-          pumpAnimRef.current = requestAnimationFrame(settle);
-        } else {
-          setPumpBoost(settledLift);
-          setExploding(false);
-        }
-      };
-
-      if (pumpAnimRef.current) cancelAnimationFrame(pumpAnimRef.current);
-      pumpAnimRef.current = requestAnimationFrame(settle);
-    }, 180);
-
-    setTimeout(() => setShaking(false), 350);
+    if (shakeTimerRef.current !== null) window.clearTimeout(shakeTimerRef.current);
+    shakeTimerRef.current = window.setTimeout(() => setShaking(false), 350);
 
     setCandles((prev) => {
-      const last = prev[prev.length - 1] || { close: currentPrice };
-      const baseClose = last.close * (1 + 0.004 * qty);
+      const last = prev[prev.length - 1] || { close: currentPrice, time: Date.now() };
+      const baseClose = last.close * (1 + 0.004 * buyQty);
       return [...prev, {
-          open: last.close,
-          close: baseClose,
-          high: baseClose * 1.025,
-          low: last.close * 0.997,
-          time: (last.time || Date.now()) + 5 * 60 * 1000,
-          review: "You just bought this!",
-          user: "you",
-        }].slice(-64);
+        open: last.close,
+        close: baseClose * (1 + settledLift),
+        high: baseClose * (1 + peak),
+        low: last.close * 0.997,
+        time: last.time + 5 * 60 * 1000,
+        review: "You just bought this!",
+        user: "you",
+      }].slice(-64);
     });
-  };
-
-  const changeQty = (delta: number) => {
-    const next = Math.max(1, qty + delta);
-    setQty(next);
   };
 
   const displayCandles = candles.map((c, i) => {
@@ -211,7 +225,7 @@ export default function ProductPage() {
     return {
       ...c,
       close: finalClose,
-      high: Math.max(c.high, baseClose * (1 + peakBoost), finalClose),
+      high: Math.max(c.high, finalClose),
     };
   });
 
@@ -335,7 +349,7 @@ export default function ProductPage() {
                       const isGreen = c.close >= c.open;
                       const candleH = Math.max(Math.abs(yClose - yOpen), 3);
                       const yBody = Math.min(yOpen, yClose);
-                      return <g key={i} className={isLast && exploding ? "candle-explode" : ""}>
+                      return <g key={c.time} className={isLast && exploding ? "candle-explode" : ""}>
                         <line x1={x} y1={yHigh} x2={x} y2={yLow} stroke={isGreen ? "#00ff88" : "#ff4563"} strokeWidth={isLast && exploding ? 5 : 2} strokeLinecap="round" />
                         <rect x={x - 8} y={yBody} width="16" height={candleH} fill={isGreen ? (exploding && isLast ? "#aaffcc" : "#00ff88") : "#ff4563"} stroke={isGreen ? "#00cc66" : "#d52d4d"} strokeWidth={exploding && isLast ? 3 : 1.2} rx="1.5" />
                         {c.user && !isLast && <g>
@@ -378,16 +392,19 @@ export default function ProductPage() {
                 id="buy-amount"
                 type="number"
                 min="0"
+                max={availableStock}
                 step="1"
                 value={buyAmount}
-                onChange={(event) => setBuyAmount(event.target.value)}
+                onChange={(event) => updateQuantity(event.target.value)}
                 aria-label="Quantity of units to purchase"
               />
             </label>
             <div className="trade-quick-amounts">
-              {[1, 2, 5, 10].map((amount) => (
-                <button type="button" key={amount} onClick={() => setBuyAmount(String(amount))}>{amount} UNIT{amount > 1 ? "S" : ""}</button>
+              <button type="button" aria-label="Decrease quantity by one" title="Decrease quantity" disabled={buyQty <= 1} onClick={() => updateQuantity(String(buyQty - 1))} style={{ fontSize: 18, opacity: buyQty <= 1 ? 0.4 : 1 }}>↓</button>
+              {[5, 10].map((amount) => (
+                <button type="button" key={amount} disabled={availableStock < amount} aria-pressed={buyQty === amount} onClick={() => updateQuantity(String(amount))}>{amount} UNITS</button>
               ))}
+              <button type="button" aria-label="Increase quantity by one" title="Increase quantity" disabled={buyQty >= availableStock} onClick={() => updateQuantity(String(buyQty + 1))} style={{ fontSize: 18, opacity: buyQty >= availableStock ? 0.4 : 1 }}>↑</button>
             </div>
             <div className="trade-estimate">
               <span>SELECTED <b>{buyQty} {buyQty === 1 ? "UNIT" : "UNITS"}</b></span>
@@ -402,7 +419,7 @@ export default function ProductPage() {
               {inBasket ? "ADD MORE TO BASKET" : "BUY " + product.name.toUpperCase()}
               <span>${actualBuyTotal.toFixed(2)}</span>
             </button>
-            <p className="trade-ticket-note">Enter a quantity or use a quick-buy amount. Estimated total updates automatically.</p>
+            <p className="trade-ticket-note">Adjust quantity to preview the candle. The total updates before you buy.</p>
           </div>
 
           <section className="transaction-panel mt-5">
