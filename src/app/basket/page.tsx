@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useBasket } from "@/components/BasketProvider";
+import { basketItemKey, basketVariantLabel } from "@/lib/basket";
 import { getProduct, getCurrentPrice } from "@/lib/products";
 
 export default function BasketPage() {
@@ -30,7 +31,7 @@ export default function BasketPage() {
             if (!p) return null;
             const price = getCurrentPrice(p);
             return (
-              <div key={`${item.productId}-${item.color}`} className="flex items-center gap-4 p-4 terminal-bg rough-border">
+              <div key={basketItemKey(item)} className="flex items-center gap-4 p-4 terminal-bg rough-border">
                 <div className="relative w-16 h-16 flex-shrink-0 rounded-md p-[1.5px] bg-white">
                   <div className="w-full h-full rounded-[5px] overflow-hidden r2r-product-backlight">
                     <Image
@@ -45,21 +46,22 @@ export default function BasketPage() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="font-bold truncate">{p.name}</div>
-                  <div className="text-sm opacity-70">{item.color}</div>
+                  <div className="text-sm opacity-70">{basketVariantLabel(item)}</div>
                 </div>
                 <div className="flex items-center gap-4">
                   <input
                     type="number"
+                    aria-label={`Quantity for ${p.name} (${basketVariantLabel(item)})`}
                     min="1"
                     value={item.quantity}
                     onChange={(e) => {
                       const val = parseInt(e.target.value) || 1;
-                      updateQty(item.productId, item.color, Math.max(1, val));
+                      updateQty(item, Math.max(1, val));
                     }}
                     className="w-16 bg-black/70 border border-white/20 rounded px-2 py-1 text-center focus:outline-none focus:border-green-400/50"
                   />
                   <div className="text-green-400 font-bold w-20 text-right">${(price * item.quantity).toFixed(2)}</div>
-                  <button onClick={() => removeItem(item.productId, item.color)} className="text-red-400">✕</button>
+                  <button type="button" aria-label={`Remove ${p.name} (${basketVariantLabel(item)})`} onClick={() => removeItem(item)} className="text-red-400">✕</button>
                 </div>
               </div>
             );

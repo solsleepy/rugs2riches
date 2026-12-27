@@ -1,6 +1,7 @@
 "use client";
 
 import { useBasket } from "./BasketProvider";
+import { basketItemKey, basketVariantLabel } from "@/lib/basket";
 import { getProduct, getCurrentPrice } from "@/lib/products";
 
 export function BasketTicker() {
@@ -13,8 +14,8 @@ export function BasketTicker() {
     if (!product) return null;
     const price = getCurrentPrice(product) * item.quantity;
     return (
-      <span key={item.productId + item.color}>
-        {product.name} x{item.quantity} · <span className="text-green-400">${price.toFixed(2)}</span>
+      <span key={basketItemKey(item)}>
+        {product.name} · {basketVariantLabel(item)} ×{item.quantity} · <span className="text-green-400">${price.toFixed(2)}</span>
       </span>
     );
   }).filter(Boolean);

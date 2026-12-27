@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useBasket } from "@/components/BasketProvider";
+import { basketItemKey, basketVariantLabel } from "@/lib/basket";
 import { getProduct, getCurrentPrice } from "@/lib/products";
 
 export default function CheckoutPage() {
@@ -50,13 +51,13 @@ export default function CheckoutPage() {
               <h2 className="text-sm font-bold">Order items</h2><span className="font-mono text-xs text-zinc-400">{units} {units === 1 ? "UNIT" : "UNITS"}</span>
             </div>
             {rows.map(({ item, product, total: lineTotal }) => (
-              <div key={`${item.productId}-${item.color}`} className="flex items-center gap-4 border-b border-white/10 p-4 last:border-b-0">
+              <div key={basketItemKey(item)} className="flex items-center gap-4 border-b border-white/10 p-4 last:border-b-0">
                 <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded border border-white/10 r2r-product-backlight">
                   <Image src={product.image} alt={product.name} fill sizes="64px" className="object-contain p-1" unoptimized/>
                 </div>
                 <div className="min-w-0 flex-1">
                   <Link href={`/product/${product.id}`} className="font-bold hover:text-green-400">{product.name}</Link>
-                  <p className="mt-1 text-xs text-zinc-400">{item.color} · {item.quantity} × ${getCurrentPrice(product).toFixed(2)}</p>
+                  <p className="mt-1 text-xs text-zinc-400">{basketVariantLabel(item)} · {item.quantity} × ${getCurrentPrice(product).toFixed(2)}</p>
                 </div>
                 <b className="shrink-0 font-mono text-sm text-green-400">${lineTotal.toFixed(2)}</b>
               </div>

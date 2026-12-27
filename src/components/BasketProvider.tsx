@@ -1,18 +1,17 @@
 "use client";
 
-import { createContext, useContext, useState, ReactNode } from "react";
-
-type BasketItem = {
-  productId: string;
-  quantity: number;
-  color: string;
-};
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { getProduct } from "@/lib/products";
+import {
+  addBasketItem, removeBasketItem, updateBasketQuantity, isValidBasketSize,
+  type BasketItem, type BasketVariant,
+} from "@/lib/basket";
 
 type BasketContextType = {
   items: BasketItem[];
-  addItem: (productId: string, color: string, qty?: number) => void;
-  removeItem: (productId: string, color: string) => void;
-  updateQty: (productId: string, color: string, qty: number) => void;
+  addItem: (variant: BasketVariant, qty?: number) => void;
+  removeItem: (variant: BasketVariant) => void;
+  updateQty: (variant: BasketVariant, qty: number) => void;
   clear: () => void;
 };
 
@@ -21,31 +20,19 @@ const BasketContext = createContext<BasketContextType | null>(null);
 export function BasketProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<BasketItem[]>([]);
 
-  const addItem = (productId: string, color: string, qty = 1) => {
-    setItems((prev) => {
-      const existing = prev.find((i) => i.productId === productId && i.color === color);
-      if (existing) {
-        return prev.map((i) =>
-          i.productId === productId && i.color === color
-            ? { ...i, quantity: i.quantity + qty }
-            : i
-        );
-      }
-      return [...prev, { productId, quantity: qty, color }];
-    });
+  const addItem = (variant: BasketVariant, qty = 1) => {
+    const product = getProduct(variant.productId);
+    if (!product || !product.colors.some((color) => color.name === variant.color) ||
+      !isValidBasketSize(product.sizes, variant.size)) return;
+    setItems((prev) => addBasketItem(prev, variant, qty));
   };
 
-  const removeItem = (productId: string, color: string) => {
-    setItems((prev) => prev.filter((i) => !(i.productId === productId && i.color === color)));
+  const removeItem = (variant: BasketVariant) => {
+    setItems((prev) => removeBasketItem(prev, variant));
   };
 
-  const updateQty = (productId: string, color: string, qty: number) => {
-    if (qty <= 0) return removeItem(productId, color);
-    setItems((prev) =>
-      prev.map((i) =>
-        i.productId === productId && i.color === color ? { ...i, quantity: qty } : i
-      )
-    );
+  const updateQty = (variant: BasketVariant, qty: number) => {
+    setItems((prev) => updateBasketQuantity(prev, variant, qty));
   };
 
   const clear = () => setItems([]);

@@ -106,7 +106,11 @@ function ProductRow({ product }: { product: Product }) {
 
   const handleBuy = (e: React.MouseEvent) => {
     e.stopPropagation();
-    addItem(product.id, product.colors[0].name);
+    if (product.sizes?.length) {
+      router.push(productHref);
+      return;
+    }
+    addItem({ productId: product.id, color: product.colors[0].name, size: null });
     setShaking(true);
     setBursting(true);
     setBurstKey((k) => k + 1);
@@ -290,10 +294,12 @@ function ProductRow({ product }: { product: Product }) {
         <div className="opacity-55 text-[11px]">{remaining} left</div>
         <button
           ref={buyRef}
+          type="button"
+          aria-label={product.sizes?.length ? `Select size for ${product.name}` : `Buy ${product.name}`}
           onClick={handleBuy}
           className="px-3 py-1.5 text-xs rough-border buy-glow transition-all"
         >
-          Buy
+          {product.sizes?.length ? "Select size" : "Buy"}
         </button>
       </div>
     </div>

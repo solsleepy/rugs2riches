@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { getProduct, getCurrentPrice, marketMoves, products } from "@/lib/products";
 import { useBasket } from "@/components/BasketProvider";
+import { basketItemKey, basketVariantLabel } from "@/lib/basket";
 
 const WATCHLIST_KEY = "rugs2riches-watchlist-v1";
 
@@ -179,11 +180,11 @@ export function SiteHeader() {
                 basketCount === 0 ? <span className="r2r-watch-empty">Your basket is empty.</span> : items.map((item) => {
                   const product = getProduct(item.productId);
                   if (!product) return null;
-                  return <div className="r2r-watch-item r2r-basket-item" key={`${item.productId}-${item.color}`}>
-                    <Link href={`/product/${product.id}`} title={`${product.name} · ${item.color}`}>
-                      <span>{product.name}</span><small>{item.color} ×{item.quantity}</small><b>${(getCurrentPrice(product) * item.quantity).toFixed(2)}</b>
+                  return <div className="r2r-watch-item r2r-basket-item" key={basketItemKey(item)}>
+                    <Link href={`/product/${product.id}`} title={`${product.name} · ${basketVariantLabel(item)}`}>
+                      <span>{product.name}</span><small>{basketVariantLabel(item)} ×{item.quantity}</small><b>${(getCurrentPrice(product) * item.quantity).toFixed(2)}</b>
                     </Link>
-                    <button type="button" className="r2r-basket-remove" title={`Remove ${product.name} (${item.color})`} aria-label={`Remove ${product.name} (${item.color}) from basket`} onClick={() => removeItem(item.productId, item.color)}>×</button>
+                    <button type="button" className="r2r-basket-remove" title={`Remove ${product.name} (${basketVariantLabel(item)})`} aria-label={`Remove ${product.name} (${basketVariantLabel(item)}) from basket`} onClick={() => removeItem(item)}>×</button>
                   </div>;
                 })
               )}

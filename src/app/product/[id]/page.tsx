@@ -7,6 +7,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { getProduct, getCurrentPrice } from "@/lib/products";
 import { useBasket } from "@/components/BasketProvider";
+import { isValidBasketSize, matchesBasketVariant } from "@/lib/basket";
 import { StarButton } from "@/components/MarketShell";
 
 type Candle = { open: number; close: number; high: number; low: number; time: number; review?: string; user?: string; reviewTime?: number };
@@ -92,7 +93,7 @@ export default function ProductPage() {
   });
   const [clock, setClock] = useState(Date.now());
   const [selectedColor, setSelectedColor] = useState(product?.colors[0].name || "");
-  const [selectedSize, setSelectedSize] = useState(product?.sizes?.[0] || "");
+  const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [candles, setCandles] = useState<Candle[]>([]);
   const [showReview, setShowReview] = useState<ReviewPopup | null>(null);
   const [animatedBoost, setAnimatedBoost] = useState(1);
@@ -110,7 +111,7 @@ export default function ProductPage() {
     if (product) {
       setCandles(generateCandles(product.basePrice, product.sold));
       setSelectedColor(product.colors[0].name);
-      setSelectedSize(product.sizes?.[0] || "");
+      setSelectedSize(null);
       setBuyAmount("1");
       setShowReview(null);
       previewBoostRef.current = 1;
@@ -153,7 +154,9 @@ export default function ProductPage() {
   const parsedBuyAmount = Math.max(0, Math.floor(Number(buyAmount) || 0));
   const buyQty = Math.min(availableStock, parsedBuyAmount);
   const actualBuyTotal = Math.round(buyQty * currentPrice * 100) / 100;
-  const inBasket = items.find((i) => i.productId === product.id && i.color === selectedColor);
+  const variant = { productId: product.id, color: selectedColor, size: selectedSize };
+  const sizeValid = isValidBasketSize(product.sizes, selectedSize);
+  const inBasket = items.find((item) => matchesBasketVariant(item, variant));
 
   // Every quantity control drives the same reversible, pre-purchase candle preview.
   const updateQuantity = (value: string) => {
@@ -183,7 +186,7 @@ export default function ProductPage() {
   };
 
   const addToBasket = () => {
-    if (buyQty < 1) return;
+    if (buyQty < 1 || !sizeValid) return;
     setShowReview(null);
     const viewport = chartScrollRef.current;
     if (viewport) viewport.scrollLeft = viewport.scrollWidth;
@@ -191,7 +194,7 @@ export default function ProductPage() {
     animRef.current = null;
     previewBoostRef.current = 1;
     setAnimatedBoost(1);
-    addItem(product.id, selectedColor, buyQty);
+    addItem(variant, buyQty);
     const purchaseTime = Date.now();
     setTransactions((prev) => [{ id: purchaseTime, buyer: "you", amount: actualBuyTotal, time: purchaseTime }, ...prev].slice(0, 12));
     playTone(520, 0.15, "square");
@@ -304,6 +307,9 @@ export default function ProductPage() {
               {product.colors.map((c) => (
                 <button
                   key={c.name}
+                  type="button"
+                  aria-label={c.name}
+                  aria-pressed={selectedColor === c.name}
                   onClick={() => setSelectedColor(c.name)}
                   className={`w-8 h-8 rounded-full border-2 ${selectedColor === c.name ? "border-green-400" : "border-white/30"}`}
                   style={{ background: c.hex }}
@@ -312,11 +318,13 @@ export default function ProductPage() {
             </div>
             {product.sizes && product.sizes.length > 0 && (
               <div className="mt-4">
-                <div className="text-sm opacity-70 mb-1">Size</div>
+                <div className="text-sm opacity-70 mb-1">Size {selectedSize ? `· ${selectedSize}` : "· Choose a size"}</div>
                 <div className="flex gap-2 flex-wrap">
                   {product.sizes.map((s) => (
                     <button
                       key={s}
+                      type="button"
+                      aria-pressed={selectedSize === s}
                       onClick={() => setSelectedSize(s)}
                       className={`px-3 py-1 text-sm rough-border ${selectedSize === s ? "bg-green-500/30 text-green-400" : ""}`}
                     >
@@ -488,11 +496,11 @@ export default function ProductPage() {
                 </div>
                 <button
                   onClick={addToBasket}
-                  disabled={parsedBuyAmount < 1 || buyQty < 1 || product.stock - product.sold <= 0}
+                  disabled={!sizeValid || parsedBuyAmount < 1 || buyQty < 1 || product.stock - product.sold <= 0}
                   className="trade-buy-button mt-auto"
                   style={{ flexDirection: "column", gap: 4, padding: "10px 12px" }}
                 >
-                  <span style={{ font: "inherit", textAlign: "center" }}>{inBasket ? "ADD MORE TO BASKET" : "BUY " + product.name.toUpperCase()}</span>
+                  <span style={{ font: "inherit", textAlign: "center" }}>{!sizeValid ? "SELECT A SIZE" : inBasket ? "ADD MORE TO BASKET" : "BUY " + product.name.toUpperCase()}</span>
                   <span style={{ fontSize: 12, whiteSpace: "nowrap" }}>${actualBuyTotal.toFixed(2)}</span>
                 </button>
                 <p className="trade-ticket-note">Adjust quantity to preview the candle. The total updates before you buy.</p>
