@@ -107,7 +107,6 @@ const navigation: { href: string; label: string; icon: IconName }[] = [
 export function SiteHeader() {
   const pathname = usePathname() ?? "/";
   const compact = pathname === "/shop" || pathname.startsWith("/product/");
-  const onHome = pathname === "/";
   const { ids, ready } = useWatchlist();
   const { items } = useBasket();
   const basketCount = items.reduce((sum, item) => sum + item.quantity, 0);
@@ -122,10 +121,6 @@ export function SiteHeader() {
 
   return (
     <header className="r2r-site-header" data-compact={compact} data-watch-open={watchOpen}>
-      {onHome && <div className="r2r-header-inner"><div className="topline">
-        <span><i className="status-dot"/> Independent trading culture</span>
-        <span className="topline-right">BUILT FOR THE UPSIDE <b>↗</b></span>
-      </div></div>}
       <div className="r2r-header-inner r2r-nav-row">
         <Link href="/" className="brand-lockup r2r-brand" aria-label="Rugs2Riches home" title="Home">
           <Image src="/logo.png" alt="" width={54} height={54} priority className="brand-mark"/>
