@@ -11,27 +11,42 @@ import { BasketTicker } from "@/components/BasketTicker";
 function ProductRow({ product }: { product: Product }) {
   const { addItem } = useBasket();
   const [hovered, setHovered] = useState(false);
+  const [tapPreview, setTapPreview] = useState(false);
   const [colorHover, setColorHover] = useState<string | null>(null);
   const [showDesc, setShowDesc] = useState(false);
-  const [popupPos, setPopupPos] = useState({ top: 0, left: 0 });
+  const [popupPos, setPopupPos] = useState({ top: 0, left: 0, size: 0 });
   const [descPos, setDescPos] = useState({ top: 0, left: 0 });
   const [shaking, setShaking] = useState(false);
   const [bursting, setBursting] = useState(false);
   const [burstKey, setBurstKey] = useState(0);
-  const iconRef = useRef<HTMLDivElement>(null);
+  const iconRef = useRef<HTMLButtonElement>(null);
   const descRef = useRef<HTMLDivElement>(null);
   const buyRef = useRef<HTMLButtonElement>(null);
   const price = getCurrentPrice(product);
   const remaining = product.stock - product.sold;
+  const cutoutBackground = product.image.toLowerCase().endsWith(".png")
+    ? "radial-gradient(circle at center, rgba(255,255,255,.56) 0%, rgba(255,255,255,.35) 32%, rgba(255,255,255,.13) 55%, #0a0c0b 77%)"
+    : "#0a0c0b";
 
   const updatePopupPos = () => {
-    if (iconRef.current) {
-      const rect = iconRef.current.getBoundingClientRect();
-      setPopupPos({
-        top: rect.top + rect.height / 2 - 72,
-        left: rect.right + 8,
-      });
-    }
+    if (!iconRef.current) return;
+    const rect = iconRef.current.getBoundingClientRect();
+    const margin = 12;
+    const gap = 12;
+    // A true large-detail preview: about 6x the thumbnail width, bounded by the screen.
+    const size = Math.max(0, Math.min(rect.width * 6, 640, window.innerWidth - margin * 2, window.innerHeight - margin * 2));
+    const maxLeft = window.innerWidth - size - margin;
+    const maxTop = window.innerHeight - size - margin;
+    const preferredLeft = rect.right + gap + size <= window.innerWidth - margin
+      ? rect.right + gap
+      : rect.left - gap - size >= margin
+        ? rect.left - gap - size
+        : rect.left + rect.width / 2 - size / 2;
+    setPopupPos({
+      size,
+      left: Math.max(margin, Math.min(maxLeft, preferredLeft)),
+      top: Math.max(margin, Math.min(maxTop, rect.top + rect.height / 2 - size / 2)),
+    });
   };
 
   const updateDescPos = () => {
@@ -49,16 +64,19 @@ function ProductRow({ product }: { product: Product }) {
     }
   };
 
-  const handleImageMouseEnter = () => {
-    setHovered(true);
+  const handleImagePointerEnter = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
+    setTapPreview(false);
     updatePopupPos();
+    setHovered(true);
   };
 
-  const handleImageClick = (e: React.MouseEvent) => {
-    e.preventDefault();
+  const handleImageClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
-    setHovered((prev) => !prev);
     updatePopupPos();
+    const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    setTapPreview(!canHover);
+    setHovered((prev) => canHover ? true : !prev);
   };
 
   const handleDescEnter = () => {
@@ -89,6 +107,27 @@ function ProductRow({ product }: { product: Product }) {
   };
 
   useEffect(() => {
+    if (!hovered) return;
+    const dismiss = () => setHovered(false);
+    const handleOutside = (e: PointerEvent) => {
+      if (!tapPreview && !iconRef.current?.contains(e.target as Node)) dismiss();
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") dismiss();
+    };
+    document.addEventListener("pointerdown", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    window.addEventListener("scroll", dismiss, true);
+    window.addEventListener("resize", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("resize", dismiss);
+    };
+  }, [hovered, tapPreview]);
+
+  useEffect(() => {
     if (!showDesc) return;
     const handleClickOutside = (e: MouseEvent | TouchEvent) => {
       const target = e.target as Node;
@@ -106,6 +145,31 @@ function ProductRow({ product }: { product: Product }) {
       document.removeEventListener("touchstart", handleClickOutside);
     };
   }, [showDesc]);
+
+  const imagePopup = hovered && popupPos.size > 0 && typeof document !== "undefined" ? createPortal(
+    <div
+      className={`fixed inset-0 z-[9999] ${tapPreview ? "bg-black/60 pointer-events-auto" : "pointer-events-none"}`}
+      onClick={tapPreview ? (e) => { e.stopPropagation(); setHovered(false); } : undefined}
+      role={tapPreview ? "dialog" : undefined}
+      aria-label={tapPreview ? `Image preview of ${product.name}` : undefined}
+    >
+      <div
+        className="absolute overflow-hidden rounded-xl border border-white/25 shadow-2xl animate-in fade-in zoom-in-95 duration-150"
+        style={{ top: popupPos.top, left: popupPos.left, width: popupPos.size, height: popupPos.size, background: cutoutBackground }}
+      >
+        <Image
+          src={product.image}
+          alt=""
+          fill
+          sizes={`${popupPos.size}px`}
+          className="object-contain p-3 sm:p-5"
+          unoptimized
+        />
+        {tapPreview && <button type="button" aria-label="Close image preview" className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/70 text-lg text-white">×</button>}
+      </div>
+    </div>,
+    document.body
+  ) : null;
 
   const descPopup = showDesc && typeof document !== "undefined" ? createPortal(
     <div
@@ -148,55 +212,47 @@ function ProductRow({ product }: { product: Product }) {
   ) : null;
 
   return (
-    <div className={`flex items-center gap-3 md:gap-3 px-3 py-5 md:py-4 hover:bg-white/[0.03] transition-colors relative group border-b border-black/40 ${shaking ? "shake" : ""}`}>
-      <div
+    <div className={`flex items-center gap-3 px-3 py-4 lg:py-5 hover:bg-white/[0.03] transition-colors relative group border-b border-white/[0.07] ${shaking ? "shake" : ""}`}>
+      <button
         ref={iconRef}
-        className="relative w-16 h-16 md:w-12 md:h-12 flex-shrink-0 rounded-md p-[1.5px] bg-white cursor-pointer"
-        onMouseEnter={handleImageMouseEnter}
-        onMouseLeave={() => setHovered(false)}
+        type="button"
+        aria-label={`Preview ${product.name}`}
+        aria-expanded={hovered}
+        className="relative h-20 w-20 lg:h-24 lg:w-24 2xl:h-28 2xl:w-28 flex-shrink-0 overflow-hidden rounded-lg border border-white/20 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-green-400"
+        style={{ background: cutoutBackground }}
+        onPointerEnter={handleImagePointerEnter}
+        onPointerLeave={(e) => { if (e.pointerType !== "touch") setHovered(false); }}
+        onFocus={(e) => {
+          if (e.currentTarget.matches(":focus-visible")) {
+            setTapPreview(false);
+            updatePopupPos();
+            setHovered(true);
+          }
+        }}
+        onBlur={() => { if (!tapPreview) setHovered(false); }}
         onClick={handleImageClick}
       >
-        <div className="w-full h-full bg-black rounded-[5px] overflow-hidden">
-          <Image
-            src={product.image}
-            alt={product.name}
-            width={64}
-            height={64}
-            className="object-contain w-full h-full"
-            unoptimized
-          />
-        </div>
-      </div>
+        <Image
+          src={product.image}
+          alt={product.name}
+          fill
+          sizes="(min-width: 1536px) 112px, (min-width: 1024px) 96px, 80px"
+          className="object-contain p-1"
+          unoptimized
+        />
+      </button>
 
-      {hovered && (
-        <div
-          className="fixed z-[9999] w-36 h-36 pointer-events-none animate-in fade-in zoom-in-95 duration-150"
-          style={{ top: popupPos.top, left: popupPos.left }}
-        >
-          <div className="w-full h-full rounded-lg p-[2px] bg-white shadow-2xl">
-            <div className="w-full h-full bg-black rounded-md overflow-hidden">
-              <Image
-                src={product.image}
-                alt={product.name}
-                width={144}
-                height={144}
-                className="object-contain w-full h-full"
-                unoptimized
-              />
-            </div>
-          </div>
-        </div>
-      )}
+      {imagePopup}
 
       <div className="flex-1 min-w-0">
-        <Link href={`/product/${product.id}`} className="font-medium text-base md:text-base truncate block group-hover:text-green-400 transition-colors">
+        <Link href={`/product/${product.id}`} className="block font-semibold text-base xl:text-lg leading-tight line-clamp-2 break-words group-hover:text-green-400 transition-colors">
           {product.name}
         </Link>
-        <div className="flex items-center gap-1 mt-1">
+        <div className="flex flex-wrap items-center gap-1.5 mt-2">
           {product.colors.slice(0, 4).map((c) => (
             <div
               key={c.name}
-              className="w-3.5 h-3.5 md:w-3 md:h-3 rounded-full border border-white/30 cursor-pointer"
+              className="w-3.5 h-3.5 rounded-full border border-white/30 cursor-pointer"
               style={{ background: c.hex }}
               onMouseEnter={() => setColorHover(c.name)}
               onMouseLeave={() => setColorHover(null)}
@@ -218,13 +274,13 @@ function ProductRow({ product }: { product: Product }) {
       {descPopup}
       {burstParticles}
 
-      <div className="flex flex-col items-end gap-1.5 text-xs tabular-nums">
-        <div className="font-semibold text-green-400 text-sm md:text-sm">${price.toFixed(2)}</div>
-        <div className="opacity-40 text-[10px]">{remaining} left</div>
+      <div className="flex shrink-0 flex-col items-end gap-2 text-xs tabular-nums">
+        <div className="font-semibold text-green-400 text-base xl:text-lg">${price.toFixed(2)}</div>
+        <div className="opacity-55 text-[11px]">{remaining} left</div>
         <button
           ref={buyRef}
           onClick={handleBuy}
-          className="px-3 py-1.5 md:py-1 text-[11px] rough-border buy-glow transition-all"
+          className="px-3 py-1.5 text-xs rough-border buy-glow transition-all"
         >
           Buy
         </button>
@@ -390,7 +446,7 @@ function Column({ title, items, isNew, isHot }: { title: string; items: Product[
         {filtered.length === 0 ? (
           <div className="p-6 text-center text-sm opacity-40">No items match filters</div>
         ) : (
-          filtered.map((p) => <ProductRow key={p.id + (isNew ? newList[0]?.id : '')} product={p} />)
+          filtered.map((p) => <ProductRow key={p.id} product={p} />)
         )}
       </div>
     </div>
@@ -439,7 +495,7 @@ export default function ShopPage() {
       </div>
 
       {/* Desktop: side by side */}
-      <div className="hidden md:flex flex-1 gap-3 p-4 overflow-x-auto w-full max-w-[1600px] mx-auto">
+      <div className="hidden md:flex flex-1 gap-4 p-4 overflow-x-auto w-full max-w-[1800px] mx-auto">
         <Column title="New Collection" items={newCol} isNew />
         <Column title="Hot Items" items={hotPool} isHot />
         <Column title="Best Sellers" items={bestSellers} />
