@@ -51,7 +51,7 @@ export default function Home() {
             <div className="frame-corner frame-corner-tl" />
             <div className="frame-corner frame-corner-br" />
             <div className="hero-stamp">RUGS<br /><span>TO</span><br />RICHES</div>
-            <Image src="/hoodie-front.png" alt="Rugs2Riches chart hoodie" fill priority sizes="(max-width: 800px) 90vw, 45vw" className="hero-product-image" />
+            <Image src={featured[0]?.image ?? "/hoodie-front.png"} alt="Rugs2Riches chart hoodie" fill priority sizes="(max-width: 800px) 90vw, 45vw" className="hero-product-image" />
             <div className="hero-product-label"><span>THE CHART HOODIE</span><strong>R2R / 001</strong></div>
           </div>
           <div className="art-caption"><span>VOLATILITY LOOKS GOOD ON YOU.</span><span className="caption-mark">✳</span></div>
