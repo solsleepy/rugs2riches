@@ -1,17 +1,8 @@
 "use client";
 
-import Link from "next/link";
-
 export default function AccountPage() {
   return (
     <div className="min-h-screen p-6 md:p-12">
-      <div className="flex items-center justify-between mb-8">
-        <Link href="/shop" className="text-2xl font-marker hover:text-green-400">
-          ← Shop
-        </Link>
-        <Link href="/basket" className="rough-border px-4 py-2">Basket</Link>
-      </div>
-
       <div className="max-w-md mx-auto">
         <div className="flex items-center gap-4 mb-8">
           <div className="w-20 h-20 rounded-full bg-gradient-to-br from-green-400 to-emerald-600 flex items-center justify-center text-black text-3xl font-bold">

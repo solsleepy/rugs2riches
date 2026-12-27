@@ -7,6 +7,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { getProduct, getCurrentPrice } from "@/lib/products";
 import { useBasket } from "@/components/BasketProvider";
+import { StarButton } from "@/components/MarketShell";
 
 type Candle = { open: number; close: number; high: number; low: number; time: number; review?: string; user?: string; reviewTime?: number };
 type Transaction = { id: number; buyer: string; amount: number; time: number };
@@ -292,20 +293,12 @@ export default function ProductPage() {
 
   return (
     <div className={`mx-auto min-h-screen max-w-[1700px] p-4 md:p-8 ${shaking ? "shake" : ""}`}>
-      <div className="flex items-center justify-between mb-6">
-        <Link href="/shop" className="text-2xl font-marker hover:text-green-400">
-          ← Shop
-        </Link>
-        <Link href="/basket" className="rough-border px-4 py-2">Basket</Link>
-      </div>
-
       <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(230px,1fr)_minmax(0,3fr)]">
         <div className="grid min-w-0 items-start gap-4 sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)] sm:gap-6 xl:block">
           <div className="relative w-full aspect-square max-w-md rough-border overflow-hidden">
             <Image src={product.image} alt={product.name} fill className="object-contain p-4" unoptimized />
           </div>
           <div className="min-w-0 xl:mt-4">
-            <h1 className="text-3xl font-marker">{product.name}</h1>
             <p className="mt-2 opacity-80">{product.description}</p>
             <div className="mt-4 flex gap-2">
               {product.colors.map((c) => (
@@ -338,14 +331,20 @@ export default function ProductPage() {
 
         <div className="min-w-0">
           <div className="terminal-bg rough-border relative min-w-0 p-3 sm:p-4">
-            <div className="flex justify-between items-end mb-4">
-              <div>
-                <div className="text-sm opacity-70">Price</div>
-                <div className="text-4xl font-bold text-green-400">${currentPrice.toFixed(2)}</div>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-[150px] flex-1 items-center gap-2">
+                <h1 className="min-w-0 text-2xl font-bold leading-tight sm:text-3xl">{product.name}</h1>
+                <StarButton productId={product.id} />
               </div>
-              <div className="text-right">
-                <div className="text-sm opacity-70">Stock</div>
-                <div>{product.stock - product.sold} / {product.stock}</div>
+              <div className="flex shrink-0 items-end gap-5">
+                <div>
+                  <div className="text-xs opacity-70">Price</div>
+                  <div className="text-3xl font-bold text-green-400 tabular-nums">${currentPrice.toFixed(2)}</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-xs opacity-70">Stock</div>
+                  <div>{product.stock - product.sold} / {product.stock}</div>
+                </div>
               </div>
             </div>
 

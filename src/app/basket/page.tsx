@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import Image from "next/image";
 import { useBasket } from "@/components/BasketProvider";
 import { getProduct, getCurrentPrice } from "@/lib/products";
@@ -16,11 +15,10 @@ export default function BasketPage() {
 
   return (
     <div className="min-h-screen p-4 md:p-8">
-      <div className="flex items-center justify-between mb-8">
-        <Link href="/shop" className="text-3xl font-marker hover:text-green-400">← Shop</Link>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-4xl font-marker">Basket</h1>
         <button onClick={clear} className="text-sm opacity-60 hover:opacity-100">Clear</button>
       </div>
-      <h1 className="text-4xl font-marker mb-6">Basket</h1>
 
       {items.length === 0 ? (
         <p className="opacity-60">Empty. Go find a dip.</p>

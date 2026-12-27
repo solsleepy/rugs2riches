@@ -1,13 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { products, getCurrentPrice } from "@/lib/products";
+import { MarketTicker } from "@/components/MarketShell";
 
 const featured = ["r2r-hoodie", "diamond-hat", "r2r-tee"]
   .map((id) => products.find((product) => product.id === id))
   .filter((product): product is (typeof products)[number] => Boolean(product));
 
 function PriceTag({ value }: { value: number }) {
-  return <span className="price-tag">£{value.toFixed(2)}</span>;
+  return <span className="price-tag">${value.toFixed(2)}</span>;
 }
 
 function MarketLine() {
@@ -30,24 +31,7 @@ function MarketLine() {
 export default function Home() {
   return (
     <main className="home-shell">
-      <div className="topline">
-        <span><i className="status-dot" /> Independent trading culture</span>
-        <span className="topline-right">BUILT FOR THE UPSIDE <b>↗</b></span>
-      </div>
-
-      <header className="site-header">
-        <Link href="/" className="brand-lockup" aria-label="Rugs2Riches home">
-          <Image src="/logo.png" alt="" width={54} height={54} priority className="brand-mark" />
-          <span>RUGS<span className="brand-green">2</span>RICHES</span>
-        </Link>
-        <nav className="main-nav" aria-label="Main navigation">
-          <Link href="/shop">Shop <span>01</span></Link>
-          <Link href="/discover">Discover <span>02</span></Link>
-          <Link href="/leaderboard">Leaderboard <span>03</span></Link>
-          <Link href="/about">The thesis <span>04</span></Link>
-        </nav>
-        <Link href="/basket" className="header-basket">Basket <span>↗</span></Link>
-      </header>
+      <MarketTicker />
 
       <section className="hero">
         <div className="hero-copy">
@@ -74,14 +58,6 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="market-strip" aria-label="Brand ticker">
-        <div className="market-strip-label"><i className="status-dot" /> R2R MARKET WATCH</div>
-        <div className="market-items">
-          <span>CONVICTION <b>↑ 100%</b></span><span>DIAMOND HANDS <b>HOLD</b></span><span>FOMO INDEX <b>LOW</b></span><span>STYLE ALPHA <b>+∞</b></span>
-        </div>
-        <span className="market-session">SESSION 001 / ALWAYS OPEN</span>
-      </section>
-
       <section className="collection-section">
         <div className="section-heading">
           <div><div className="eyebrow"><span className="eyebrow-rule" /> THE CURRENT POSITIONS</div><h2>THE <span>COLLECTION.</span></h2></div>
@@ -89,7 +65,7 @@ export default function Home() {
         </div>
         <div className="product-grid">
           {featured.map((product, index) => (
-            <Link href="/shop" className="product-card" key={product.id}>
+            <Link href={`/product/${product.id}`} className="product-card" key={product.id}>
               <div className="product-image-wrap">
                 <span className="product-number">0{index + 1} / R2R</span>
                 <span className="product-arrow">↗</span>

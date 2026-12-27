@@ -6,7 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { products, getCurrentPrice, Product } from "@/lib/products";
 import { useBasket } from "@/components/BasketProvider";
-import { BasketTicker } from "@/components/BasketTicker";
+import { StarButton } from "@/components/MarketShell";
 
 function ProductRow({ product }: { product: Product }) {
   const { addItem } = useBasket();
@@ -213,6 +213,7 @@ function ProductRow({ product }: { product: Product }) {
 
   return (
     <div className={`flex items-center gap-3 px-3 py-4 lg:py-5 hover:bg-white/[0.03] transition-colors relative group border-b border-white/[0.07] ${shaking ? "shake" : ""}`}>
+      <div className="relative shrink-0">
       <button
         ref={iconRef}
         type="button"
@@ -241,6 +242,8 @@ function ProductRow({ product }: { product: Product }) {
           unoptimized
         />
       </button>
+      <StarButton productId={product.id} className="r2r-thumbnail-star" />
+      </div>
 
       {imagePopup}
 
@@ -366,7 +369,7 @@ function Column({ title, items, isNew, isHot }: { title: string; items: Product[
   });
 
   return (
-    <div className="flex flex-col min-w-[300px] md:min-w-[320px] flex-1 h-[calc(100vh-6.5rem)] terminal-bg rough-border overflow-hidden relative">
+    <div className="flex flex-col min-w-[300px] md:min-w-[320px] flex-1 r2r-terminal-column terminal-bg rough-border overflow-hidden relative">
       <div className="flex items-center justify-between px-3 py-2.5 sticky top-0 bg-[#111]/95 backdrop-blur-sm z-10 border-b border-white/5">
         <h2 className="text-base font-marker text-green-400 tracking-wide">{title}</h2>
         <button
@@ -461,17 +464,7 @@ export default function ShopPage() {
   const [activeTab, setActiveTab] = useState<"new" | "hot" | "best">("new");
 
   return (
-    <div className="min-h-screen flex flex-col bg-black">
-      <header className="flex items-center px-6 py-3 border-b border-white/5">
-        <Link href="/" className="text-2xl font-marker hover:text-green-400 transition-colors flex-shrink-0">
-          Rugs2Riches
-        </Link>
-        <BasketTicker />
-        <Link href="/basket" className="rough-border px-4 py-1.5 text-sm hover:bg-white/10 transition-colors flex-shrink-0 ml-2">
-          Basket
-        </Link>
-      </header>
-
+    <div className="flex flex-col bg-black">
       {/* Mobile tabs */}
       <div className="md:hidden flex border-b border-white/10">
         <button

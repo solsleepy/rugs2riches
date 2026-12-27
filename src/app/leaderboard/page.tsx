@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 const mockBuys = [
   { user: "diamondhands", item: "Diamond Hands Hat", qty: 2, price: 31.20, time: "2m ago" },
   { user: "chartguy", item: "R2R Chart Hoodie", qty: 1, price: 61.50, time: "8m ago" },
@@ -12,10 +10,6 @@ const mockBuys = [
 export default function Leaderboard() {
   return (
     <div className="min-h-screen p-4 md:p-8">
-      <div className="flex items-center justify-between mb-8">
-        <Link href="/" className="text-3xl font-marker hover:text-green-400">Rugs2Riches</Link>
-        <Link href="/shop" className="rough-border px-4 py-2">Shop</Link>
-      </div>
       <h1 className="text-4xl font-marker mb-6 paint-stroke">Recent Buys</h1>
       <div className="space-y-3 max-w-2xl">
         {mockBuys.map((b, i) => (

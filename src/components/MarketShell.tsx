@@ -1,0 +1,195 @@
+"use client";
+
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { getProduct, getCurrentPrice, marketMoves, products } from "@/lib/products";
+import { useBasket } from "@/components/BasketProvider";
+
+const WATCHLIST_KEY = "rugs2riches-watchlist-v1";
+
+type WatchlistState = {
+  ids: string[];
+  ready: boolean;
+  toggle: (id: string) => void;
+};
+const WatchlistContext = createContext<WatchlistState | null>(null);
+
+export function WatchlistProvider({ children }: { children: ReactNode }) {
+  const [ids, setIds] = useState<string[]>([]);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(WATCHLIST_KEY) ?? "[]");
+      if (Array.isArray(saved)) {
+        setIds([...new Set(saved.filter((id): id is string => typeof id === "string" && Boolean(getProduct(id))))]);
+      }
+    } catch {
+      // The watchlist still works in memory if storage is unavailable.
+    } finally {
+      setReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    try { localStorage.setItem(WATCHLIST_KEY, JSON.stringify(ids)); } catch {}
+  }, [ids, ready]);
+
+  const toggle = (id: string) => {
+    if (!getProduct(id)) return;
+    setIds((prev) => prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]);
+  };
+
+  return <WatchlistContext.Provider value={{ ids, ready, toggle }}>{children}</WatchlistContext.Provider>;
+}
+
+function useWatchlist() {
+  const context = useContext(WatchlistContext);
+  if (!context) throw new Error("WatchlistProvider is missing");
+  return context;
+}
+
+type IconName = "terminal" | "discover" | "leaderboard" | "thesis" | "basket" | "account" | "star" | "chevron";
+function NavIcon({ name, filled = false }: { name: IconName; filled?: boolean }) {
+  let shape: ReactNode;
+  switch (name) {
+    case "terminal":
+      shape = <><path d="M5 3v18M12 3v18M19 3v18"/><rect x="3" y="8" width="4" height="7" rx=".7" fill="currentColor"/><rect x="10" y="4" width="4" height="8" rx=".7" fill="currentColor"/><rect x="17" y="11" width="4" height="6" rx=".7" fill="currentColor"/></>;
+      break;
+    case "discover":
+      shape = <><circle cx="12" cy="12" r="9"/><path d="m16 8-2.4 5.6L8 16l2.4-5.6L16 8Z"/></>;
+      break;
+    case "leaderboard":
+      shape = <><path d="M4 20h16"/><rect x="5" y="12" width="4" height="8" rx=".7"/><rect x="10" y="5" width="4" height="15" rx=".7"/><rect x="15" y="9" width="4" height="11" rx=".7"/></>;
+      break;
+    case "thesis":
+      shape = <><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></>;
+      break;
+    case "basket":
+      shape = <><path d="M4 8h16l-1 13H5L4 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></>;
+      break;
+    case "account":
+      shape = <><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20v-2a7.5 7.5 0 0 1 15 0v2"/></>;
+      break;
+    case "star":
+      shape = <path d="m12 3 2.8 5.7 6.3.9-4.6 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.4 6.3-.9L12 3Z" fill={filled ? "currentColor" : "none"}/>;
+      break;
+    case "chevron":
+      shape = <path d="m6 9 6 6 6-6"/>;
+      break;
+  }
+  return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{shape}</svg>;
+}
+
+export function StarButton({ productId, className = "" }: { productId: string; className?: string }) {
+  const { ids, ready, toggle } = useWatchlist();
+  const active = ids.includes(productId);
+  const productName = getProduct(productId)?.name ?? "item";
+  const label = active ? `Remove ${productName} from watchlist` : `Add ${productName} to watchlist`;
+  return (
+    <button type="button" className={`r2r-star ${active ? "is-starred" : ""} ${className}`} title={label} aria-label={label} aria-pressed={active} disabled={!ready}
+      onClick={(event) => { event.preventDefault(); event.stopPropagation(); toggle(productId); }}>
+      <NavIcon name="star" filled={active}/>
+    </button>
+  );
+}
+
+const navigation: { href: string; label: string; icon: IconName }[] = [
+  { href: "/shop", label: "Terminal", icon: "terminal" },
+  { href: "/discover", label: "Discover", icon: "discover" },
+  { href: "/leaderboard", label: "Leaderboard", icon: "leaderboard" },
+  { href: "/about", label: "The thesis", icon: "thesis" },
+];
+
+export function SiteHeader() {
+  const pathname = usePathname() ?? "/";
+  const compact = pathname === "/shop" || pathname.startsWith("/product/");
+  const onHome = pathname === "/";
+  const { ids, ready } = useWatchlist();
+  const { items } = useBasket();
+  const basketCount = items.reduce((sum, item) => sum + item.quantity, 0);
+  const basketTotal = items.reduce((sum, item) => {
+    const product = getProduct(item.productId);
+    return sum + (product ? getCurrentPrice(product) * item.quantity : 0);
+  }, 0);
+  const [watchOverride, setWatchOverride] = useState<{ path: string; open: boolean } | null>(null);
+  useEffect(() => { setWatchOverride(null); }, [pathname]);
+  const watchOpen = watchOverride?.path === pathname ? watchOverride.open : compact;
+  const watchProducts = ids.map(getProduct).filter((product): product is (typeof products)[number] => Boolean(product));
+
+  return (
+    <header className="r2r-site-header" data-compact={compact} data-watch-open={watchOpen}>
+      {onHome && <div className="r2r-header-inner"><div className="topline">
+        <span><i className="status-dot"/> Independent trading culture</span>
+        <span className="topline-right">BUILT FOR THE UPSIDE <b>↗</b></span>
+      </div></div>}
+      <div className="r2r-header-inner r2r-nav-row">
+        <Link href="/" className="brand-lockup r2r-brand" aria-label="Rugs2Riches home" title="Home">
+          <Image src="/logo.png" alt="" width={54} height={54} priority className="brand-mark"/>
+          <span className="r2r-wordmark">RUGS<span className="brand-green">2</span>RICHES</span>
+        </Link>
+        <nav className="r2r-main-nav" aria-label="Main navigation">
+          {navigation.map(({ href, label, icon }) => {
+            const active = pathname === href || (href === "/shop" && pathname.startsWith("/product/"));
+            return <Link key={href} href={href} className={`r2r-nav-link ${active ? "is-current" : ""}`} aria-current={active ? "page" : undefined} aria-label={label} title={label}>
+              <span className="r2r-nav-icon"><NavIcon name={icon}/></span><span className="r2r-nav-label">{label}</span>
+            </Link>;
+          })}
+        </nav>
+        <div className="r2r-header-actions">
+          <button type="button" className={`r2r-nav-link r2r-watch-toggle ${watchOpen ? "is-current" : ""}`} aria-label={`Watchlist, ${ids.length} saved items`} title="Watchlist" aria-expanded={watchOpen} aria-controls="r2r-watchlist"
+            onClick={() => setWatchOverride({ path: pathname, open: !watchOpen })}>
+            <NavIcon name="star" filled={ids.length > 0}/>
+            {ids.length > 0 && <span className="r2r-count">{ids.length}</span>}
+          </button>
+          <Link href="/basket" className={`r2r-nav-link r2r-basket-link ${pathname === "/basket" ? "is-current" : ""}`} aria-label={`Basket, ${basketCount} units, $${basketTotal.toFixed(2)}`} title={`Basket · $${basketTotal.toFixed(2)}`} aria-current={pathname === "/basket" ? "page" : undefined}>
+            <NavIcon name="basket"/><span className="r2r-basket-label">Basket</span>
+            {basketCount > 0 && <span className="r2r-count">{basketCount}</span>}
+          </Link>
+          <Link href="/account" className={`r2r-nav-link ${pathname === "/account" ? "is-current" : ""}`} aria-label="Account" title="Account" aria-current={pathname === "/account" ? "page" : undefined}><NavIcon name="account"/></Link>
+        </div>
+      </div>
+      <div className={`r2r-watch-drop ${watchOpen ? "is-open" : ""}`} id="r2r-watchlist" inert={!watchOpen} aria-hidden={!watchOpen}>
+        <div className="r2r-watch-clip">
+          <div className="r2r-header-inner r2r-watch-row">
+            <div className="r2r-watch-label"><NavIcon name="star"/> <span>WATCHLIST</span></div>
+            <div className="r2r-watch-items">
+              {!ready ? <span className="r2r-watch-empty">Loading saved items…</span> : watchProducts.length === 0 ? <span className="r2r-watch-empty">Star any product to add it here.</span> : watchProducts.map((product) => (
+                <div className="r2r-watch-item" key={product.id}>
+                  <Link href={`/product/${product.id}`} title={product.name}><span>{product.name}</span><b>${getCurrentPrice(product).toFixed(2)}</b></Link>
+                  <StarButton productId={product.id} className="r2r-watch-remove"/>
+                </div>
+              ))}
+            </div>
+            <button type="button" className="r2r-watch-close" aria-label="Collapse watchlist" title="Collapse watchlist" onClick={() => setWatchOverride({ path: pathname, open: false })}><NavIcon name="chevron"/></button>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export function MarketTicker() {
+  return (
+    <section className="r2r-market-ticker" aria-label="Product market watch, simulated market changes">
+      <div className="r2r-market-label"><i className="status-dot"/><span>MARKET WATCH</span><small>DEMO</small></div>
+      <div className="r2r-ticker-window">
+        <div className="r2r-ticker-track">
+          {[0, 1].map((repeat) => (
+            <div key={repeat} className="r2r-ticker-group" aria-hidden={repeat === 1 ? true : undefined}>
+              {products.map((product) => {
+                const move = marketMoves[product.id] ?? 0;
+                return <Link href={`/product/${product.id}`} key={product.id} className="r2r-ticker-item" tabIndex={repeat === 1 ? -1 : undefined}>
+                  <span>{product.name}</span><b>${getCurrentPrice(product).toFixed(2)}</b><small className={move >= 0 ? "is-up" : "is-down"}>{move >= 0 ? "+" : ""}{move.toFixed(2)}%</small>
+                </Link>;
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

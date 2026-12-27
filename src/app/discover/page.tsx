@@ -3,18 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { products, getCurrentPrice, type Product } from "@/lib/products";
+import { products, getCurrentPrice, marketMoves, type Product } from "@/lib/products";
+import { StarButton } from "@/components/MarketShell";
 
 type SortKey = "popular" | "price-low" | "price-high" | "change-up" | "change-down";
-const marketMoves: Record<string, number> = {
-  "diamond-hat": 8.42,
-  "r2r-hoodie": -5.18,
-  "r2r-tee": 3.64,
-  "rug-hat": -2.31,
-  "iphone-case": 6.12,
-  "coin-toy": -8.76,
-};
-
 const sortOptions: { key: SortKey; label: string }[] = [
   { key: "popular", label: "Most popular" },
   { key: "price-low", label: "Lowest price" },
@@ -29,7 +21,8 @@ function ListingRow({ product, rank }: { product: Product; rank: number }) {
   const remaining = Math.max(0, product.stock - product.sold);
 
   return (
-    <Link href={`/product/${product.id}`} className="discover-row">
+    <div className="discover-row">
+      <Link href={`/product/${product.id}`} className="r2r-row-link" aria-label={`View ${product.name}`} />
       <span className="discover-rank">{String(rank + 1).padStart(2, "0")}</span>
       <div className="discover-thumb">
         <Image src={product.image} alt={product.name} fill sizes="64px" className="object-contain p-1" />
@@ -40,7 +33,7 @@ function ListingRow({ product, rank }: { product: Product; rank: number }) {
       </div>
       <div className="discover-stat discover-price">
         <span>LAST PRICE</span>
-        <strong>£{getCurrentPrice(product).toFixed(2)}</strong>
+        <strong>${getCurrentPrice(product).toFixed(2)}</strong>
       </div>
       <div className={`discover-stat discover-change ${up ? "is-up" : "is-down"}`}>
         <span>24H CHANGE</span>
@@ -54,8 +47,8 @@ function ListingRow({ product, rank }: { product: Product; rank: number }) {
         <span>AVAILABLE</span>
         <strong>{remaining}</strong>
       </div>
-      <span className="discover-open">↗</span>
-    </Link>
+      <StarButton productId={product.id} className="r2r-discover-star" />
+    </div>
   );
 }
 
@@ -81,16 +74,6 @@ export default function DiscoverPage() {
 
   return (
     <main className="discover-shell">
-      <header className="discover-header">
-        <Link href="/" className="discover-brand">RUGS<span>2</span>RICHES<span className="registered">®</span></Link>
-        <nav aria-label="Main navigation">
-          <Link href="/shop">Shop</Link>
-          <Link href="/discover" className="active">Discover</Link>
-          <Link href="/leaderboard">Leaderboard</Link>
-        </nav>
-        <Link href="/basket" className="discover-basket">Basket <span>↗</span></Link>
-      </header>
-
       <section className="discover-intro">
         <div>
           <div className="eyebrow"><span className="eyebrow-rule" /> THE OPEN MARKET / R2R</div>

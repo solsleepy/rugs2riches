@@ -118,3 +118,13 @@ export function getCurrentPrice(product: Product): number {
 export function getProduct(id: string) {
   return products.find((p) => p.id === id);
 }
+
+// Shared illustrative market movements for the ticker and Discover page.
+export const marketMoves: Record<string, number> = {
+  "diamond-hat": 8.42,
+  "r2r-hoodie": -5.18,
+  "r2r-tee": 3.64,
+  "rug-hat": -2.31,
+  "iphone-case": 6.12,
+  "coin-toy": -8.76,
+};
