@@ -235,8 +235,8 @@ export default function ProductPage() {
   const maxP = paddedHigh + verticalPadding;
   const minP = Math.max(0, paddedLow - verticalPadding);
   const range = maxP - minP || 1;
-  const h = 190;
-  const plot = { left: 66, right: 14, top: 15, bottom: 30 };
+  const h = 340;
+  const plot = { left: 66, right: 14, top: 20, bottom: 35 };
   const candleSpacing = 24;
   const w = Math.max(600, 24 + Math.max(0, displayCandles.length - 1) * candleSpacing + plot.right);
   const plotW = w - plot.right;
@@ -246,11 +246,11 @@ export default function ProductPage() {
   const priceY = (price: number) => plot.top + plotH - ((price - minP) / range) * plotH;
   const lastCandleX = lastIndex >= 0 ? candleX(lastIndex) : plotW / 2;
   const lastCandleY = lastIndex >= 0 ? priceY((displayCandles[lastIndex].open + displayCandles[lastIndex].close) / 2) : plot.top + plotH / 2;
-  const priceTicks = Array.from({ length: 6 }, (_, i) => minP + (range * i) / 5);
-  const timeTicks = displayCandles.filter((_, i) => i % 6 === 0 || i === lastIndex);
+  const priceTicks = Array.from({ length: 7 }, (_, i) => minP + (range * i) / 6);
+  const timeTicks = displayCandles.filter((_, i) => i === lastIndex || (i % 6 === 0 && lastIndex - i >= 3));
 
   return (
-    <div className={`min-h-screen p-4 md:p-8 ${shaking ? "shake" : ""}`}>
+    <div className={`mx-auto min-h-screen max-w-[1700px] p-4 md:p-8 ${shaking ? "shake" : ""}`}>
       <div className="flex items-center justify-between mb-6">
         <Link href="/shop" className="text-2xl font-marker hover:text-green-400">
           ← Shop
@@ -258,168 +258,173 @@ export default function ProductPage() {
         <Link href="/basket" className="rough-border px-4 py-2">Basket</Link>
       </div>
 
-      <div className="flex min-w-0 flex-col lg:flex-row gap-8">
-        <div className="min-w-0 flex-1">
+      <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(230px,1fr)_minmax(0,3fr)]">
+        <div className="grid min-w-0 items-start gap-4 sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)] sm:gap-6 xl:block">
           <div className="relative w-full aspect-square max-w-md rough-border overflow-hidden">
             <Image src={product.image} alt={product.name} fill className="object-contain p-4" unoptimized />
           </div>
-          <h1 className="text-4xl font-marker mt-4">{product.name}</h1>
-          <p className="mt-2 opacity-80">{product.description}</p>
-          <div className="mt-4 flex gap-2">
-            {product.colors.map((c) => (
-              <button
-                key={c.name}
-                onClick={() => setSelectedColor(c.name)}
-                className={`w-8 h-8 rounded-full border-2 ${selectedColor === c.name ? "border-green-400" : "border-white/30"}`}
-                style={{ background: c.hex }}
-              />
-            ))}
-          </div>
-          {product.sizes && product.sizes.length > 0 && (
-            <div className="mt-4">
-              <div className="text-sm opacity-70 mb-1">Size</div>
-              <div className="flex gap-2 flex-wrap">
-                {product.sizes.map((s) => (
-                  <button
-                    key={s}
-                    onClick={() => setSelectedSize(s)}
-                    className={`px-3 py-1 text-sm rough-border ${selectedSize === s ? "bg-green-500/30 text-green-400" : ""}`}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
+          <div className="min-w-0 xl:mt-4">
+            <h1 className="text-3xl font-marker">{product.name}</h1>
+            <p className="mt-2 opacity-80">{product.description}</p>
+            <div className="mt-4 flex gap-2">
+              {product.colors.map((c) => (
+                <button
+                  key={c.name}
+                  onClick={() => setSelectedColor(c.name)}
+                  className={`w-8 h-8 rounded-full border-2 ${selectedColor === c.name ? "border-green-400" : "border-white/30"}`}
+                  style={{ background: c.hex }}
+                />
+              ))}
             </div>
-          )}
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <div className="terminal-bg rough-border p-4 relative">
-            <div className="flex justify-between items-end mb-2">
-              <div>
-                <div className="text-sm opacity-70">Price</div>
-                <div className="text-4xl font-bold text-green-400">${currentPrice.toFixed(2)}</div>
+            {product.sizes && product.sizes.length > 0 && (
+              <div className="mt-4">
+                <div className="text-sm opacity-70 mb-1">Size</div>
+                <div className="flex gap-2 flex-wrap">
+                  {product.sizes.map((s) => (
+                    <button
+                      key={s}
+                      onClick={() => setSelectedSize(s)}
+                      className={`px-3 py-1 text-sm rough-border ${selectedSize === s ? "bg-green-500/30 text-green-400" : ""}`}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="text-right">
-                <div className="text-sm opacity-70">Stock</div>
-                <div>{product.stock - product.sold} / {product.stock}</div>
-              </div>
-            </div>
-
-                        <div className="chart-frame mt-4" onDoubleClick={() => {
-              const viewport = chartScrollRef.current;
-              if (viewport) viewport.scrollTo({ left: viewport.scrollWidth, behavior: "smooth" });
-            }} title="Scroll inside the plot to inspect history. Double-click the chart to return to the latest candle.">
-              <svg className="chart-price-axis" width={plot.left} height={h} viewBox={`0 0 ${plot.left} ${h}`} aria-hidden="true">
-                <rect x="0" y="0" width={plot.left} height={h} fill="#0a100c" />
-                {priceTicks.map((tick, i) => {
-                  const y = priceY(tick);
-                  return <g key={`fixed-price-${i}`}>
-                    <line x1="0" y1={y} x2={plot.left} y2={y} stroke="rgba(220,235,225,0.12)" strokeDasharray="3 5" />
-                    <text x={plot.left - 8} y={y + 3} textAnchor="end" fill="#87948b" fontSize="9" fontFamily="monospace">{`$${tick.toFixed(2)}`}</text>
-                  </g>;
-                })}
-                <text x="7" y="11" fill="#00ff88" fontSize="8" fontFamily="monospace">USD</text>
-              </svg>
-              <div ref={chartScrollRef} className="chart-plot-viewport">
-                <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} className="block" role="img" aria-label="Scrollable candlestick price history">
-                  <defs><clipPath id="chart-plot-clip"><rect x="0" y={plot.top} width={plotW} height={plotH} /></clipPath></defs>
-                  <rect x="0" y={plot.top} width={plotW} height={plotH} fill="rgba(255,255,255,0.012)" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
-                  {priceTicks.map((tick, i) => {
-                    const y = priceY(tick);
-                    return <line key={`grid-price-${i}`} x1="0" y1={y} x2={plotW} y2={y} stroke="rgba(220,235,225,0.13)" strokeDasharray="3 5" />;
-                  })}
-                  {timeTicks.map((c) => {
-                    const candleIndex = displayCandles.indexOf(c);
-                    const x = candleX(candleIndex);
-                    const label = new Date(c.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-                    return <g key={`time-${candleIndex}`}>
-                      <line x1={x} y1={plot.top} x2={x} y2={plot.top + plotH} stroke="rgba(220,235,225,0.075)" strokeDasharray="2 6" />
-                      <text x={x} y={h - 12} textAnchor="middle" fill="#87948b" fontSize="10" fontFamily="monospace">{label}</text>
-                    </g>;
-                  })}
-                  <g clipPath="url(#chart-plot-clip)">
-                    {displayCandles.map((c, i) => {
-                      const isLast = i === displayCandles.length - 1;
-                      const x = candleX(i);
-                      const yOpen = priceY(c.open);
-                      const yClose = priceY(c.close);
-                      const yHigh = priceY(Math.max(c.high, c.open, c.close));
-                      const yLow = priceY(Math.min(c.low, c.open, c.close));
-                      const isGreen = c.close >= c.open;
-                      const candleH = Math.max(Math.abs(yClose - yOpen), 3);
-                      const yBody = Math.min(yOpen, yClose);
-                      return <g key={c.time} className={isLast && exploding ? "candle-explode" : ""}>
-                        <line x1={x} y1={yHigh} x2={x} y2={yLow} stroke={isGreen ? "#00ff88" : "#ff4563"} strokeWidth={isLast && exploding ? 5 : 2} strokeLinecap="round" />
-                        <rect x={x - 8} y={yBody} width="16" height={candleH} fill={isGreen ? (exploding && isLast ? "#aaffcc" : "#00ff88") : "#ff4563"} stroke={isGreen ? "#00cc66" : "#d52d4d"} strokeWidth={exploding && isLast ? 3 : 1.2} rx="1.5" />
-                        {c.user && !isLast && <g>
-                          <circle cx={x} cy={yHigh - 12} r="8" fill="#333" stroke="#fff" strokeWidth="1" className="cursor-pointer" onMouseEnter={() => setShowReview(c.review || null)} onMouseLeave={() => setShowReview(null)} />
-                          <text x={x} y={yHigh - 8} textAnchor="middle" fontSize="8" fill="#fff">{c.user[0]?.toUpperCase()}</text>
-                        </g>}
-                      </g>;
-                    })}
-                    {exploding && Array.from({ length: 14 }).map((_, pi) => {
-                      const angle = (pi / 14) * Math.PI * 2;
-                      const distance = 34 + (pi % 4) * 13;
-                      const style = {
-                        "--tx": `${Math.cos(angle) * distance}px`,
-                        "--ty": `${Math.sin(angle) * distance - 24}px`,
-                        animationDelay: `${pi * 0.018}s`,
-                      } as CSSProperties;
-                      return <circle key={`${particleKey}-${pi}`} cx={lastCandleX} cy={lastCandleY} r={pi % 3 === 0 ? 3.5 : 2.5} className="chart-particle" style={style} />;
-                    })}
-                  </g>
-                </svg>
-              </div>
-              <div className="chart-axis-hint">SCROLL INSIDE CHART TO EXPLORE HISTORY <span>DOUBLE-CLICK TO RETURN TO LIVE</span></div>
-            </div>
-
-            {showReview && (
-              <div className="mt-2 p-2 bg-black/70 rough-border text-sm">{showReview}</div>
             )}
           </div>
+        </div>
 
-          <div className="trade-ticket mt-5">
-            <div className="trade-ticket-tabs">
-              <span className="active">BUY</span>
-              <span className="inactive">SELL</span>
-              <span className="ticket-chevron">⌄</span>
+        <div className="min-w-0">
+          <div className="grid min-w-0 items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(220px,250px)]">
+            <div className="terminal-bg rough-border relative min-w-0 p-3 sm:p-4">
+              <div className="flex justify-between items-end mb-2">
+                <div>
+                  <div className="text-sm opacity-70">Price</div>
+                  <div className="text-4xl font-bold text-green-400">${currentPrice.toFixed(2)}</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-sm opacity-70">Stock</div>
+                  <div>{product.stock - product.sold} / {product.stock}</div>
+                </div>
+              </div>
+
+              <div className="chart-frame mt-4" onDoubleClick={() => {
+                const viewport = chartScrollRef.current;
+                if (viewport) viewport.scrollTo({ left: viewport.scrollWidth, behavior: "smooth" });
+              }} title="Scroll inside the plot to inspect history. Double-click the chart to return to the latest candle.">
+                <svg className="chart-price-axis" width={plot.left} height={h} viewBox={`0 0 ${plot.left} ${h}`} preserveAspectRatio="none" aria-hidden="true">
+                  <rect x="0" y="0" width={plot.left} height={h} fill="#0a100c" />
+                  {priceTicks.map((tick, i) => {
+                    const y = priceY(tick);
+                    return <g key={`fixed-price-${i}`}>
+                      <line x1="0" y1={y} x2={plot.left} y2={y} stroke="rgba(220,235,225,0.12)" strokeDasharray="3 5" />
+                      <text x={plot.left - 8} y={y + 3} textAnchor="end" fill="#a6b2aa" fontSize="10" fontFamily="monospace">{`${tick.toFixed(2)}`}</text>
+                    </g>;
+                  })}
+                  <text x="7" y="13" fill="#00ff88" fontSize="9" fontFamily="monospace">USD</text>
+                </svg>
+                <div ref={chartScrollRef} className="chart-plot-viewport">
+                  <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} className="block" role="img" aria-label="Scrollable candlestick price history">
+                    <defs><clipPath id="chart-plot-clip"><rect x="0" y={plot.top} width={plotW} height={plotH} /></clipPath></defs>
+                    <rect x="0" y={plot.top} width={plotW} height={plotH} fill="rgba(255,255,255,0.012)" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
+                    {priceTicks.map((tick, i) => {
+                      const y = priceY(tick);
+                      return <line key={`grid-price-${i}`} x1="0" y1={y} x2={plotW} y2={y} stroke="rgba(220,235,225,0.13)" strokeDasharray="3 5" />;
+                    })}
+                    {timeTicks.map((c) => {
+                      const candleIndex = displayCandles.indexOf(c);
+                      const x = candleX(candleIndex);
+                      const label = new Date(c.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                      return <g key={`time-${candleIndex}`}>
+                        <line x1={x} y1={plot.top} x2={x} y2={plot.top + plotH} stroke="rgba(220,235,225,0.075)" strokeDasharray="2 6" />
+                        <text x={Math.max(24, Math.min(plotW - 24, x))} y={h - 12} textAnchor="middle" fill="#a6b2aa" fontSize="11" fontFamily="monospace">{label}</text>
+                      </g>;
+                    })}
+                    <g clipPath="url(#chart-plot-clip)">
+                      {displayCandles.map((c, i) => {
+                        const isLast = i === displayCandles.length - 1;
+                        const x = candleX(i);
+                        const yOpen = priceY(c.open);
+                        const yClose = priceY(c.close);
+                        const yHigh = priceY(Math.max(c.high, c.open, c.close));
+                        const yLow = priceY(Math.min(c.low, c.open, c.close));
+                        const isGreen = c.close >= c.open;
+                        const candleH = Math.max(Math.abs(yClose - yOpen), 3);
+                        const yBody = Math.min(yOpen, yClose);
+                        return <g key={c.time} className={isLast && exploding ? "candle-explode" : ""}>
+                          <line x1={x} y1={yHigh} x2={x} y2={yLow} stroke={isGreen ? "#00ff88" : "#ff4563"} strokeWidth={isLast && exploding ? 5 : 2} strokeLinecap="round" />
+                          <rect x={x - 8} y={yBody} width="16" height={candleH} fill={isGreen ? (exploding && isLast ? "#aaffcc" : "#00ff88") : "#ff4563"} stroke={isGreen ? "#00cc66" : "#d52d4d"} strokeWidth={exploding && isLast ? 3 : 1.2} rx="1.5" />
+                          {c.user && !isLast && <g>
+                            <circle cx={x} cy={yHigh - 12} r="8" fill="#333" stroke="#fff" strokeWidth="1" className="cursor-pointer" onMouseEnter={() => setShowReview(c.review || null)} onMouseLeave={() => setShowReview(null)} />
+                            <text x={x} y={yHigh - 8} textAnchor="middle" fontSize="8" fill="#fff">{c.user[0]?.toUpperCase()}</text>
+                          </g>}
+                        </g>;
+                      })}
+                      {exploding && Array.from({ length: 14 }).map((_, pi) => {
+                        const angle = (pi / 14) * Math.PI * 2;
+                        const distance = 34 + (pi % 4) * 13;
+                        const style = {
+                          "--tx": `${Math.cos(angle) * distance}px`,
+                          "--ty": `${Math.sin(angle) * distance - 24}px`,
+                          animationDelay: `${pi * 0.018}s`,
+                        } as CSSProperties;
+                        return <circle key={`${particleKey}-${pi}`} cx={lastCandleX} cy={lastCandleY} r={pi % 3 === 0 ? 3.5 : 2.5} className="chart-particle" style={style} />;
+                      })}
+                    </g>
+                  </svg>
+                </div>
+                <div className="chart-axis-hint" style={{ position: "static", width: "100%", minWidth: 0 }}>SCROLL INSIDE CHART TO EXPLORE HISTORY <span>DOUBLE-CLICK TO RETURN TO LIVE</span></div>
+              </div>
+
+              {showReview && (
+                <div className="mt-2 p-2 bg-black/70 rough-border text-sm">{showReview}</div>
+              )}
             </div>
-            <div className="trade-ticket-label">MARKET <span>PRODUCT PURCHASE</span></div>
-            <label className="trade-amount-label" htmlFor="buy-amount">
-              <span>QUANTITY</span>
-              <input
-                id="buy-amount"
-                type="number"
-                min="0"
-                max={availableStock}
-                step="1"
-                value={buyAmount}
-                onChange={(event) => updateQuantity(event.target.value)}
-                aria-label="Quantity of units to purchase"
-              />
-            </label>
-            <div className="trade-quick-amounts">
-              <button type="button" aria-label="Decrease quantity by one" title="Decrease quantity" disabled={buyQty <= 1} onClick={() => updateQuantity(String(buyQty - 1))} style={{ fontSize: 18, opacity: buyQty <= 1 ? 0.4 : 1 }}>↓</button>
-              {[5, 10].map((amount) => (
-                <button type="button" key={amount} disabled={availableStock < amount} aria-pressed={buyQty === amount} onClick={() => updateQuantity(String(amount))}>{amount} UNITS</button>
-              ))}
-              <button type="button" aria-label="Increase quantity by one" title="Increase quantity" disabled={buyQty >= availableStock} onClick={() => updateQuantity(String(buyQty + 1))} style={{ fontSize: 18, opacity: buyQty >= availableStock ? 0.4 : 1 }}>↑</button>
+
+            <div className="trade-ticket min-w-0">
+              <div className="trade-ticket-tabs">
+                <span className="active">BUY</span>
+                <span className="inactive">SELL</span>
+                <span className="ticket-chevron">⌄</span>
+              </div>
+              <div className="trade-ticket-label">MARKET <span>PRODUCT PURCHASE</span></div>
+              <label className="trade-amount-label" htmlFor="buy-amount">
+                <span>QUANTITY</span>
+                <input
+                  id="buy-amount"
+                  type="number"
+                  min="0"
+                  max={availableStock}
+                  step="1"
+                  value={buyAmount}
+                  onChange={(event) => updateQuantity(event.target.value)}
+                  aria-label="Quantity of units to purchase"
+                />
+              </label>
+              <div className="trade-quick-amounts" style={{ gridTemplateColumns: "minmax(30px, .7fr) repeat(2, minmax(0, 1fr)) minmax(30px, .7fr)" }}>
+                <button type="button" aria-label="Decrease quantity by one" title="Decrease quantity" disabled={buyQty <= 1} onClick={() => updateQuantity(String(buyQty - 1))} style={{ fontSize: 18, opacity: buyQty <= 1 ? 0.4 : 1 }}>↓</button>
+                {[1, 2].map((amount) => (
+                  <button type="button" key={amount} disabled={availableStock < amount} aria-pressed={buyQty === amount} onClick={() => updateQuantity(String(amount))} style={buyQty === amount ? { color: "#2bdbab", background: "rgba(43,219,171,.10)" } : undefined}>{amount} {amount === 1 ? "UNIT" : "UNITS"}</button>
+                ))}
+                <button type="button" aria-label="Increase quantity by one" title="Increase quantity" disabled={buyQty >= availableStock} onClick={() => updateQuantity(String(buyQty + 1))} style={{ fontSize: 18, opacity: buyQty >= availableStock ? 0.4 : 1 }}>↑</button>
+              </div>
+              <div className="trade-estimate">
+                <span>SELECTED <b>{buyQty} {buyQty === 1 ? "UNIT" : "UNITS"}</b></span>
+                <span>UNIT PRICE <b>${currentPrice.toFixed(2)}</b></span>
+                <span>STOCK <b>{product.stock - product.sold}</b></span>
+              </div>
+              <button
+                onClick={addToBasket}
+                disabled={parsedBuyAmount < 1 || buyQty < 1 || product.stock - product.sold <= 0}
+                className="trade-buy-button"
+                style={{ flexDirection: "column", gap: 4, padding: "10px 12px" }}
+              >
+                <span style={{ font: "inherit", textAlign: "center" }}>{inBasket ? "ADD MORE TO BASKET" : "BUY " + product.name.toUpperCase()}</span>
+                <span style={{ fontSize: 12, whiteSpace: "nowrap" }}>${actualBuyTotal.toFixed(2)}</span>
+              </button>
+              <p className="trade-ticket-note">Adjust quantity to preview the candle. The total updates before you buy.</p>
             </div>
-            <div className="trade-estimate">
-              <span>SELECTED <b>{buyQty} {buyQty === 1 ? "UNIT" : "UNITS"}</b></span>
-              <span>UNIT PRICE <b>${currentPrice.toFixed(2)}</b></span>
-              <span>STOCK <b>{product.stock - product.sold}</b></span>
-            </div>
-            <button
-              onClick={addToBasket}
-              disabled={parsedBuyAmount < 1 || buyQty < 1 || product.stock - product.sold <= 0}
-              className="trade-buy-button"
-            >
-              {inBasket ? "ADD MORE TO BASKET" : "BUY " + product.name.toUpperCase()}
-              <span>${actualBuyTotal.toFixed(2)}</span>
-            </button>
-            <p className="trade-ticket-note">Adjust quantity to preview the candle. The total updates before you buy.</p>
           </div>
 
           <section className="transaction-panel mt-5">
