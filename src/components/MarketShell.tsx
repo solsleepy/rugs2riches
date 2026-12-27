@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { getProduct, getCurrentPrice, marketMoves, products } from "@/lib/products";
 import { useBasket } from "@/components/BasketProvider";
 import { basketItemKey, basketVariantLabel } from "@/lib/basket";
+import { CRASH_DISCOUNT_PERCENT, MARKET_CRASH_ACTIVE } from "@/lib/market-event";
 
 const WATCHLIST_KEY = "rugs2riches-watchlist-v1";
 
@@ -164,6 +165,7 @@ export function SiteHeader() {
           </button>
         </div>
       </div>
+      {MARKET_CRASH_ACTIVE && <div className="crash-status-bar"><div className="crash-status-inner"><span className="crash-status-title"><i aria-hidden="true"/> MARKET CRASH</span><span className="crash-status-detail">−{CRASH_DISCOUNT_PERCENT}% <span className="crash-status-wide">ACROSS ALL DEMO LISTINGS</span></span><Link href="/discover" className="crash-status-link">SHOP THE DIP <span aria-hidden="true">↘</span></Link><small>DEMO · NO PAYMENTS</small></div></div>}
       <div className={`r2r-watch-drop ${drawer.open ? "is-open" : ""}`} id="r2r-header-drawer" inert={!drawer.open} aria-hidden={!drawer.open}>
         <div className="r2r-watch-clip">
           <div className="r2r-header-inner r2r-watch-row">
@@ -201,7 +203,7 @@ export function SiteHeader() {
 export function MarketTicker() {
   return (
     <section className="r2r-market-ticker" aria-label="Product market watch, simulated market changes">
-      <div className="r2r-market-label"><i className="status-dot"/><span>MARKET WATCH</span><small>DEMO</small></div>
+      <div className="r2r-market-label"><i className="status-dot"/><span>{MARKET_CRASH_ACTIVE ? "CRASH WATCH" : "MARKET WATCH"}</span><small>DEMO</small></div>
       <div className="r2r-ticker-window">
         <div className="r2r-ticker-track">
           {[0, 1].map((repeat) => (

@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { products, getCurrentPrice, marketMoves, type Product } from "@/lib/products";
+import { products, getCurrentPrice, getPreEventPrice, marketMoves, type Product } from "@/lib/products";
+import { MARKET_CRASH_ACTIVE } from "@/lib/market-event";
 import { StarButton } from "@/components/MarketShell";
 
 type SortKey = "popular" | "price-low" | "price-high" | "change-up" | "change-down";
@@ -32,19 +33,19 @@ function ListingRow({ product, rank }: { product: Product; rank: number }) {
         <span>{product.type.toUpperCase()} <i>·</i> {product.category.replace("-", " ").toUpperCase()}</span>
       </div>
       <div className="discover-stat discover-price">
-        <span>LAST PRICE</span>
-        <strong>${getCurrentPrice(product).toFixed(2)}</strong>
+        <span>{MARKET_CRASH_ACTIVE ? "CRASH PRICE" : "LAST PRICE"}</span>
+        <strong>{MARKET_CRASH_ACTIVE && <del className="crash-was-price">${getPreEventPrice(product).toFixed(2)}</del>} ${getCurrentPrice(product).toFixed(2)}</strong>
       </div>
       <div className={`discover-stat discover-change ${up ? "is-up" : "is-down"}`}>
-        <span>24H CHANGE</span>
+        <span>{MARKET_CRASH_ACTIVE ? "EVENT CHANGE" : "24H CHANGE"}</span>
         <strong>{up ? "+" : ""}{move.toFixed(2)}%</strong>
       </div>
       <div className="discover-stat discover-volume">
-        <span>UNITS SOLD</span>
+        <span>{MARKET_CRASH_ACTIVE ? "DEMO SOLD" : "UNITS SOLD"}</span>
         <strong>{product.sold.toLocaleString("en-GB")}</strong>
       </div>
       <div className="discover-stat discover-stock">
-        <span>AVAILABLE</span>
+        <span>{MARKET_CRASH_ACTIVE ? "DEMO STOCK" : "AVAILABLE"}</span>
         <strong>{remaining}</strong>
       </div>
       <StarButton productId={product.id} className="r2r-discover-star" />
@@ -80,7 +81,7 @@ export default function DiscoverPage() {
           <h1>DISCOVER<span>.</span></h1>
           <p>Every listing. Every move. Find your next position.</p>
         </div>
-        <div className="discover-market-status"><i className="status-dot" /><span>MARKET OPEN</span><small>CATALOGUE / {String(products.length).padStart(2, "0")} LISTINGS</small></div>
+        <div className="discover-market-status"><i className="status-dot" /><span>{MARKET_CRASH_ACTIVE ? "MARKET CRASH" : "MARKET OPEN"}</span><small>CATALOGUE / {String(products.length).padStart(2, "0")} LISTINGS</small></div>
       </section>
 
       <section className="discover-controls">

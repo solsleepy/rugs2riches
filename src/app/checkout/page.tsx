@@ -5,7 +5,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { useBasket } from "@/components/BasketProvider";
 import { basketItemKey, basketVariantLabel } from "@/lib/basket";
-import { getProduct, getCurrentPrice } from "@/lib/products";
+import { getProduct, getCurrentPrice, getPreEventPrice } from "@/lib/products";
+
+import { MARKET_CRASH_ACTIVE, CRASH_DISCOUNT_PERCENT } from "@/lib/market-event";
 
 export default function CheckoutPage() {
   const { items, clear } = useBasket();
@@ -16,6 +18,7 @@ export default function CheckoutPage() {
   });
   const units = rows.reduce((sum, row) => sum + row.item.quantity, 0);
   const total = rows.reduce((sum, row) => sum + row.total, 0);
+  const normalTotal = rows.reduce((sum, row) => sum + getPreEventPrice(row.product) * row.item.quantity, 0);
 
   const completeDemoCheckout = () => {
     if (!units || confirmation) return;
@@ -66,8 +69,9 @@ export default function CheckoutPage() {
           <section className="border border-white/10 bg-[#151b17] p-5">
             <h2 className="mb-5 text-base font-bold">Order summary</h2>
             <div className="flex justify-between text-sm text-zinc-400"><span>Items ({units})</span><span className="font-mono text-white">${total.toFixed(2)}</span></div>
+            {MARKET_CRASH_ACTIVE && <div className="crash-checkout-savings"><span>Market Crash demo discount ({CRASH_DISCOUNT_PERCENT}%)</span><strong>−${(normalTotal-total).toFixed(2)}</strong></div>}
             <div className="mt-5 flex justify-between border-t border-white/10 pt-4 font-bold"><span>Item total</span><b className="font-mono text-green-400">${total.toFixed(2)}</b></div>
-            <button type="button" className="mt-6 w-full rounded bg-[#00ff88] px-3 py-3 text-sm font-bold text-[#07130c] hover:bg-[#8bffc8]" onClick={completeDemoCheckout}>Complete demo checkout</button>
+            <button type="button" className="crash-checkout-action mt-6 w-full rounded bg-[#00ff88] px-3 py-3 text-sm font-bold text-[#07130c] hover:bg-[#8bffc8]" onClick={completeDemoCheckout}>Complete demo checkout</button>
             <p className="mt-3 text-xs leading-relaxed text-zinc-400">Prototype only. Shipping and payments are not connected; no money will be charged.</p>
           </section>
         </div>

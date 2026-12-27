@@ -5,7 +5,8 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { products, getCurrentPrice, Product } from "@/lib/products";
+import { products, getCurrentPrice, getPreEventPrice, Product } from "@/lib/products";
+import { MARKET_CRASH_ACTIVE, CRASH_DISCOUNT_PERCENT } from "@/lib/market-event";
 import { useBasket } from "@/components/BasketProvider";
 import { StarButton } from "@/components/MarketShell";
 
@@ -290,8 +291,9 @@ function ProductRow({ product }: { product: Product }) {
       {burstParticles}
 
       <div className="flex shrink-0 flex-col items-end gap-2 text-xs tabular-nums">
-        <div className="font-semibold text-green-400 text-base xl:text-lg">${price.toFixed(2)}</div>
-        <div className="opacity-55 text-[11px]">{remaining} left</div>
+        <div className="font-semibold text-green-400 text-base xl:text-lg">{MARKET_CRASH_ACTIVE && <del className="crash-was-price">${getPreEventPrice(product).toFixed(2)}</del>} ${price.toFixed(2)}</div>
+        {MARKET_CRASH_ACTIVE && <span className="crash-list-badge">−{CRASH_DISCOUNT_PERCENT}%</span>}
+        <div className="opacity-55 text-[11px]">{remaining} {MARKET_CRASH_ACTIVE ? "demo stock" : "left"}</div>
         <button
           ref={buyRef}
           type="button"

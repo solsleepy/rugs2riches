@@ -4,7 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useBasket } from "@/components/BasketProvider";
 import { basketItemKey, basketVariantLabel } from "@/lib/basket";
-import { getProduct, getCurrentPrice } from "@/lib/products";
+import { getProduct, getCurrentPrice, getPreEventPrice } from "@/lib/products";
+
+import { MARKET_CRASH_ACTIVE } from "@/lib/market-event";
 
 export default function BasketPage() {
   const { items, updateQty, removeItem, clear } = useBasket();
@@ -14,6 +16,8 @@ export default function BasketPage() {
     if (!p) return sum;
     return sum + getCurrentPrice(p) * item.quantity;
   }, 0);
+
+  const normalTotal = items.reduce((sum, item) => {const product = getProduct(item.productId); return sum + (product ? getPreEventPrice(product) * item.quantity : 0);}, 0);
 
   return (
     <div className="min-h-screen p-4 md:p-8">
@@ -66,6 +70,7 @@ export default function BasketPage() {
               </div>
             );
           })}
+          {MARKET_CRASH_ACTIVE && <div className="crash-checkout-savings"><span>Market Crash demo savings</span><strong>−${(normalTotal-total).toFixed(2)}</strong></div>}
           <div className="flex justify-between text-2xl font-bold mt-8">
             <span>Total</span>
             <span className="text-green-400">${total.toFixed(2)}</span>

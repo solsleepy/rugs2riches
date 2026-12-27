@@ -1,4 +1,5 @@
 import { productImages, type ProductImage } from "./product-images";
+import { applyCrashDiscount, CRASH_DISCOUNT_PERCENT, MARKET_CRASH_ACTIVE } from "./market-event";
 
 export type Product = {
   id: string;
@@ -118,10 +119,14 @@ export const products: Product[] = [
   },
 ];
 
-export function getCurrentPrice(product: Product): number {
+export function getPreEventPrice(product: Product): number {
   const soldRatio = Math.min(product.sold / product.stock, 1);
   const increase = soldRatio * 0.1;
   return Math.round(product.basePrice * (1 + increase) * 100) / 100;
+}
+
+export function getCurrentPrice(product: Product): number {
+  return applyCrashDiscount(getPreEventPrice(product));
 }
 
 export function getProduct(id: string) {
@@ -129,7 +134,7 @@ export function getProduct(id: string) {
 }
 
 // Shared illustrative market movements for the ticker and Discover page.
-export const marketMoves: Record<string, number> = {
+const illustrativeMarketMoves: Record<string, number> = {
   "diamond-hat": 8.42,
   "r2r-hoodie": -5.18,
   "r2r-tee": 3.64,
@@ -137,3 +142,8 @@ export const marketMoves: Record<string, number> = {
   "iphone-case": 6.12,
   "coin-toy": -8.76,
 };
+
+// In crash mode the displayed percentage is the event change, not a 24h trade statistic.
+export const marketMoves: Record<string, number> = MARKET_CRASH_ACTIVE
+  ? Object.fromEntries(products.map((product) => [product.id, -CRASH_DISCOUNT_PERCENT]))
+  : illustrativeMarketMoves;

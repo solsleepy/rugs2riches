@@ -1,14 +1,16 @@
 import Image from "next/image";
 import Link from "next/link";
-import { products, getCurrentPrice } from "@/lib/products";
+import { products, getCurrentPrice, getPreEventPrice, type Product } from "@/lib/products";
+import { MARKET_CRASH_ACTIVE } from "@/lib/market-event";
+import CrashHero, { CrashLine } from "@/components/CrashHero";
 import { MarketTicker } from "@/components/MarketShell";
 
 const featured = ["r2r-hoodie", "diamond-hat", "r2r-tee"]
   .map((id) => products.find((product) => product.id === id))
   .filter((product): product is (typeof products)[number] => Boolean(product));
 
-function PriceTag({ value }: { value: number }) {
-  return <span className="price-tag">${value.toFixed(2)}</span>;
+function PriceTag({ product }: { product: Product }) {
+  return <span className="price-tag">{MARKET_CRASH_ACTIVE && <del className="crash-was-price">${getPreEventPrice(product).toFixed(2)}</del>} ${getCurrentPrice(product).toFixed(2)}</span>;
 }
 
 function MarketLine() {
@@ -33,7 +35,7 @@ export default function Home() {
     <main className="home-shell">
       <MarketTicker />
 
-      <section className="hero">
+      {MARKET_CRASH_ACTIVE && featured[0] ? <CrashHero product={featured[0]} /> : <section className="hero">
         <div className="hero-copy">
           <div className="eyebrow"><span className="eyebrow-rule" /> THE UNOFFICIAL UNIFORM OF THE MARKETS</div>
           <h1>MAKE<br />YOUR <span className="outline-word">MOVE.</span></h1>
@@ -56,7 +58,7 @@ export default function Home() {
           </div>
           <div className="art-caption"><span>VOLATILITY LOOKS GOOD ON YOU.</span><span className="caption-mark">✳</span></div>
         </div>
-      </section>
+      </section>}
 
       <section className="collection-section">
         <div className="section-heading">
@@ -71,7 +73,7 @@ export default function Home() {
                 <span className="product-arrow">↗</span>
                 <Image src={product.image} alt={product.name} fill sizes="(max-width: 700px) 90vw, 30vw" className="product-image" />
               </div>
-              <div className="product-meta"><span>{product.type.toUpperCase()} / {product.category.replace("-", " ").toUpperCase()}</span><PriceTag value={getCurrentPrice(product)} /></div>
+              <div className="product-meta"><span>{product.type.toUpperCase()} / {product.category.replace("-", " ").toUpperCase()}</span><PriceTag product={product} /></div>
               <h3>{product.name}</h3>
               <p>{product.description}</p>
             </Link>
@@ -82,7 +84,7 @@ export default function Home() {
       <section className="manifesto">
         <div className="manifesto-label">THE R2R THESIS <span>///</span> 001</div>
         <div className="manifesto-main"><p>THE MARKET IS A MINDSET.</p><h2>STAY IN<br /><span>THE GAME.</span></h2></div>
-        <div className="manifesto-side"><MarketLine /><p>Not here to predict the next candle. Here for the culture around it. A little conviction, a little chaos, and a uniform for the ride.</p><Link href="/about" className="text-link">Read the thesis <span>↗</span></Link></div>
+        <div className="manifesto-side">{MARKET_CRASH_ACTIVE ? <CrashLine className="market-line" /> : <MarketLine />}<p>Not here to predict the next candle. Here for the culture around it. A little conviction, a little chaos, and a uniform for the ride.</p><Link href="/about" className="text-link">Read the thesis <span>↗</span></Link></div>
       </section>
 
     </main>

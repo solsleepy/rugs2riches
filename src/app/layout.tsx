@@ -3,6 +3,7 @@ import "./globals.css";
 import { SiteFooter } from "@/components/SiteFooter";
 import { BasketProvider } from "@/components/BasketProvider";
 import { SiteHeader, WatchlistProvider } from "@/components/MarketShell";
+import { MARKET_CRASH_ACTIVE } from "@/lib/market-event";
 
 export const metadata: Metadata = {
   title: "Rugs2Riches",
@@ -24,7 +25,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-screen bg-black text-white font-sans antialiased overflow-x-clip">
+      <body data-market-event={MARKET_CRASH_ACTIVE ? "crash" : "normal"} className="min-h-screen bg-black text-white font-sans antialiased overflow-x-clip">
         <BasketProvider>
           <WatchlistProvider>
             <SiteHeader />

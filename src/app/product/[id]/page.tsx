@@ -4,11 +4,12 @@ import { useState, useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { getProduct, getCurrentPrice } from "@/lib/products";
+import { getProduct, getCurrentPrice, getPreEventPrice } from "@/lib/products";
 import { useBasket } from "@/components/BasketProvider";
 import { isValidBasketSize, matchesBasketVariant } from "@/lib/basket";
 import { StarButton } from "@/components/MarketShell";
 import ProductGallery from "@/components/ProductGallery";
+import { MARKET_CRASH_ACTIVE, CRASH_DISCOUNT_PERCENT, createCrashCandles } from "@/lib/market-event";
 
 type Candle = { open: number; close: number; high: number; low: number; time: number; review?: string; user?: string; reviewTime?: number };
 type Transaction = { id: number; buyer: string; amount: number; time: number };
@@ -84,6 +85,7 @@ export default function ProductPage() {
   const [buyAmount, setBuyAmount] = useState("1");
   const [transactions, setTransactions] = useState<Transaction[]>(() => {
     const now = Date.now();
+    if (MARKET_CRASH_ACTIVE) return [];
     return [
       { id: 1, buyer: "chartwhale", amount: 150, time: now - 2 * 60000 },
       { id: 2, buyer: "green_candle", amount: 50, time: now - 8 * 60000 },
@@ -95,6 +97,7 @@ export default function ProductPage() {
   const [selectedColor, setSelectedColor] = useState(product?.colors[0].name || "");
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [candles, setCandles] = useState<Candle[]>([]);
+  const [crashProgress, setCrashProgress] = useState(1);
   const [showReview, setShowReview] = useState<ReviewPopup | null>(null);
   const [animatedBoost, setAnimatedBoost] = useState(1);
   const [pumpBoost, setPumpBoost] = useState(0);
@@ -109,7 +112,9 @@ export default function ProductPage() {
 
   useEffect(() => {
     if (product) {
-      setCandles(generateCandles(product.basePrice, product.sold));
+      setCandles(MARKET_CRASH_ACTIVE
+        ? createCrashCandles(getPreEventPrice(product), getCurrentPrice(product), Date.now())
+        : generateCandles(product.basePrice, product.sold));
       setSelectedColor(product.colors[0].name);
       setSelectedSize(null);
       setBuyAmount("1");
@@ -125,6 +130,24 @@ export default function ProductPage() {
       if (pumpAnimRef.current !== null) cancelAnimationFrame(pumpAnimRef.current);
       if (shakeTimerRef.current !== null) window.clearTimeout(shakeTimerRef.current);
     };
+  }, [product]);
+
+  useEffect(() => {
+    if (!MARKET_CRASH_ACTIVE || !product) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setCrashProgress(1);
+      return;
+    }
+    setCrashProgress(0);
+    const start = performance.now();
+    let frame = 0;
+    const animate = (now: number) => {
+      const t = Math.min(1, (now - start) / 1600);
+      setCrashProgress(1 - Math.pow(1-t, 3));
+      if (t < 1) frame = requestAnimationFrame(animate);
+    };
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
   }, [product]);
 
   useEffect(() => {
@@ -162,7 +185,7 @@ export default function ProductPage() {
   const updateQuantity = (value: string) => {
     const nextQty = Math.min(availableStock, Math.max(0, Math.floor(Number(value) || 0)));
     setBuyAmount(value === "" ? "" : String(nextQty));
-    if (nextQty === buyQty) return;
+    if (nextQty === buyQty || MARKET_CRASH_ACTIVE) return;
 
     playTone(nextQty > 1 ? 440 + Math.min(nextQty, 30) * 30 : 320, 0.09, "triangle");
     if (animRef.current !== null) cancelAnimationFrame(animRef.current);
@@ -196,7 +219,14 @@ export default function ProductPage() {
     setAnimatedBoost(1);
     addItem(variant, buyQty);
     const purchaseTime = Date.now();
-    setTransactions((prev) => [{ id: purchaseTime, buyer: "you", amount: actualBuyTotal, time: purchaseTime }, ...prev].slice(0, 12));
+    setTransactions((prev) => [{ id: purchaseTime, buyer: MARKET_CRASH_ACTIVE ? "Demo basket addition" : "you", amount: actualBuyTotal, time: purchaseTime }, ...prev].slice(0, 12));
+    // Event price is held fixed in this demo: adding to a basket is not a paid trade.
+    if (MARKET_CRASH_ACTIVE) {
+      setShaking(true);
+      if (shakeTimerRef.current !== null) window.clearTimeout(shakeTimerRef.current);
+      shakeTimerRef.current = window.setTimeout(() => setShaking(false), 350);
+      return;
+    }
     playTone(520, 0.15, "square");
     playTone(780, 0.12, "sine");
     playTone(1040, 0.1, "triangle");
@@ -250,6 +280,10 @@ export default function ProductPage() {
 
   const displayCandles = candles.map((c, i) => {
     if (i !== candles.length - 1) return c;
+    if (MARKET_CRASH_ACTIVE) {
+      const close = c.open + (c.close - c.open) * crashProgress;
+      return { ...c, close, high: c.open, low: close };
+    }
     const baseClose = c.close * animatedBoost;
     const finalClose = baseClose * (1 + pumpBoost);
     return {
@@ -344,16 +378,18 @@ export default function ProductPage() {
               </div>
               <div className="flex shrink-0 items-end gap-5">
                 <div>
-                  <div className="text-xs opacity-70">Price</div>
+                  <div className="text-xs opacity-70">{MARKET_CRASH_ACTIVE ? "Crash price" : "Price"}</div>
                   <div className="text-3xl font-bold text-green-400 tabular-nums">${currentPrice.toFixed(2)}</div>
+                  {MARKET_CRASH_ACTIVE && <div className="crash-product-price"><del>${getPreEventPrice(product).toFixed(2)}</del><span>−{CRASH_DISCOUNT_PERCENT}%</span></div>}
                 </div>
                 <div className="text-right">
-                  <div className="text-xs opacity-70">Stock</div>
+                  <div className="text-xs opacity-70">{MARKET_CRASH_ACTIVE ? "Demo stock" : "Stock"}</div>
                   <div>{product.stock - product.sold} / {product.stock}</div>
                 </div>
               </div>
             </div>
 
+            {MARKET_CRASH_ACTIVE && <div className="crash-chart-heading"><span><i/> MARKET CRASH / SIMULATED PRICE HISTORY</span><strong>−{CRASH_DISCOUNT_PERCENT}% EVENT PRICE</strong></div>}
             <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(220px,250px)] md:items-stretch">
               <div className="chart-frame" onDoubleClick={() => {
                 const viewport = chartScrollRef.current;
@@ -372,7 +408,7 @@ export default function ProductPage() {
                 </svg>
                 <div className="relative min-w-0 overflow-hidden" onClick={() => setShowReview(null)} onMouseLeave={() => setShowReview(null)}>
                   <div ref={chartScrollRef} className="chart-plot-viewport" onScroll={() => setShowReview(null)}>
-                    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} className="block" role="img" aria-label="Scrollable candlestick price history">
+                    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} className="block" role="img" aria-label={MARKET_CRASH_ACTIVE ? "Demonstration candlestick history showing the market crash" : "Scrollable candlestick price history"}>
                       <defs><clipPath id="chart-plot-clip"><rect x="0" y={plot.top} width={plotW} height={plotH} /></clipPath></defs>
                       <rect x="0" y={plot.top} width={plotW} height={plotH} fill="rgba(255,255,255,0.012)" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
                       {priceTicks.map((tick, i) => {
@@ -396,10 +432,11 @@ export default function ProductPage() {
                           const yClose = priceY(c.close);
                           const yHigh = priceY(Math.max(c.high, c.open, c.close));
                           const yLow = priceY(Math.min(c.low, c.open, c.close));
-                          const isGreen = c.close >= c.open;
+                          const isCrashCandle = MARKET_CRASH_ACTIVE && isLast;
+                          const isGreen = !isCrashCandle && c.close >= c.open;
                           const candleH = Math.max(Math.abs(yClose - yOpen), 3);
                           const yBody = Math.min(yOpen, yClose);
-                          return <g key={isLast ? `${c.time}-${particleKey}` : c.time} className={isLast && exploding ? "candle-explode" : ""}>
+                          return <g key={isLast ? `${c.time}-${particleKey}` : c.time} className={isCrashCandle ? "crash-event-candle" : isLast && exploding ? "candle-explode" : ""} data-crash-candle={isCrashCandle ? "true" : undefined}>
                             <line x1={x} y1={yHigh} x2={x} y2={yLow} stroke={isGreen ? "#00ff88" : "#ff4563"} strokeWidth={isLast && exploding ? 5 : 2} strokeLinecap="round" />
                             <rect x={x - 8} y={yBody} width="16" height={candleH} fill={isGreen ? (exploding && isLast ? "#aaffcc" : "#00ff88") : "#ff4563"} stroke={isGreen ? "#00cc66" : "#d52d4d"} strokeWidth={exploding && isLast ? 3 : 1.2} rx="1.5" />
                             {c.user && c.review && (!isLast || !exploding) && <g
@@ -466,7 +503,7 @@ export default function ProductPage() {
                   <span className="inactive">SELL</span>
                   <span className="ticket-chevron">⌄</span>
                 </div>
-                <div className="trade-ticket-label">MARKET <span>PRODUCT PURCHASE</span></div>
+                <div className="trade-ticket-label">{MARKET_CRASH_ACTIVE ? "CRASH EVENT" : "MARKET"} <span>PRODUCT PURCHASE</span></div>
                 <label className="trade-amount-label" htmlFor="buy-amount">
                   <span>QUANTITY</span>
                   <input
@@ -490,7 +527,7 @@ export default function ProductPage() {
                 <div className="trade-estimate">
                   <span>SELECTED <b>{buyQty} {buyQty === 1 ? "UNIT" : "UNITS"}</b></span>
                   <span>UNIT PRICE <b>${currentPrice.toFixed(2)}</b></span>
-                  <span>STOCK <b>{product.stock - product.sold}</b></span>
+                  <span>{MARKET_CRASH_ACTIVE ? "DEMO STOCK" : "STOCK"} <b>{product.stock - product.sold}</b></span>
                 </div>
                 <button
                   onClick={addToBasket}
@@ -501,17 +538,18 @@ export default function ProductPage() {
                   <span style={{ font: "inherit", textAlign: "center" }}>{!sizeValid ? "SELECT A SIZE" : inBasket ? "ADD MORE TO BASKET" : "BUY " + product.name.toUpperCase()}</span>
                   <span style={{ fontSize: 12, whiteSpace: "nowrap" }}>${actualBuyTotal.toFixed(2)}</span>
                 </button>
-                <p className="trade-ticket-note">Adjust quantity to preview the candle. The total updates before you buy.</p>
+                <p className="trade-ticket-note">{MARKET_CRASH_ACTIVE ? "The demo crash price is fixed while you shop. No payment is taken." : "Adjust quantity to preview the candle. The total updates before you buy."}</p>
               </div>
             </div>
           </div>
 
           <section className="transaction-panel mt-5">
             <div className="transaction-heading">
-              <div><span className="eyebrow">ON-CHAIN ACTIVITY</span><h3>Recent transactions</h3></div>
-              <span className="transaction-live"><i /> LIVE FEED</span>
+              <div><span className="eyebrow">{MARKET_CRASH_ACTIVE ? "SIMULATED EVENT" : "ON-CHAIN ACTIVITY"}</span><h3>{MARKET_CRASH_ACTIVE ? "Market Crash activity" : "Recent transactions"}</h3></div>
+              <span className="transaction-live"><i /> {MARKET_CRASH_ACTIVE ? "DEMO FEED" : "LIVE FEED"}</span>
             </div>
             <div className="transaction-list">
+              {MARKET_CRASH_ACTIVE && <div className="transaction-row"><span className="crash-text">MARKET CRASH · price event</span><strong>−{CRASH_DISCOUNT_PERCENT}%</strong><time>Demo</time></div>}
               {transactions.map((transaction) => {
                 const elapsed = Math.max(0, Math.floor((clock - transaction.time) / 60000));
                 const timeLabel = elapsed < 1 ? "just now" : elapsed === 1 ? "1 min ago" : elapsed < 60 ? elapsed + " mins ago" : new Date(transaction.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -524,10 +562,10 @@ export default function ProductPage() {
                 );
               })}
             </div>
-            <p className="transaction-disclaimer">Illustrative mock activity. New purchases appear at the top.</p>
+            <p className="transaction-disclaimer">{MARKET_CRASH_ACTIVE ? "Illustrative price event and demo basket activity, not real sales." : "Illustrative mock activity. New purchases appear at the top."}</p>
           </section>
           <p className="mt-2 text-sm opacity-60">
-            Price rises ~1% per 10% of stock bought. Max +10%.
+            {MARKET_CRASH_ACTIVE ? "Market Crash demo prices are calculated from the usual demo price. Checkout is simulated." : "Price rises ~1% per 10% of stock bought. Max +10%."}
           </p>
         </div>
       </div>

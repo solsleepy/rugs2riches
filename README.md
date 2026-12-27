@@ -30,3 +30,16 @@ in the last 90 seconds, not unique people. Open tabs in the same browser share a
 short-lived random identifier. Counts refresh every 30 seconds, and idle Redis
 presence data expires after three minutes. Preview and production counts are separated.
 The footer shows an unavailable or unconnected state rather than fabricated numbers.
+
+### Market Crash demo (isolated event)
+
+The `feature/market-crash` Vercel Preview branch displays the event by default. Normal
+and production builds remain unchanged unless the event is explicitly enabled.
+Set `R2R_MARKET_CRASH_MODE=demo` for an event demonstration or `off` to disable it,
+then rebuild. The public value is mapped at build time in `next.config.ts`.
+
+The demo applies a shared 20% markdown to the regular demo price, in cents, across
+home, Discover, Terminal, product, basket and checkout. Charts illustrate the
+drop, but do not claim paid orders. It does not activate payments, real offers, stock
+or any commercial sale. A real scheduled event must use an authenticated,
+server-authoritative pricing/discount engine and provider checkout validation.
