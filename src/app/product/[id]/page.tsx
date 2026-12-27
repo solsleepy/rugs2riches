@@ -224,13 +224,13 @@ export default function ProductPage() {
   const h = 190;
   const plot = { left: 66, right: 14, top: 15, bottom: 30 };
   const candleSpacing = 24;
-  const w = Math.max(600, plot.left + 24 + Math.max(0, displayCandles.length - 1) * candleSpacing + plot.right);
-  const plotW = w - plot.left - plot.right;
+  const w = Math.max(600, 24 + Math.max(0, displayCandles.length - 1) * candleSpacing + plot.right);
+  const plotW = w - plot.right;
   const plotH = h - plot.top - plot.bottom;
   const lastIndex = displayCandles.length - 1;
-  const candleX = (i: number) => plot.left + 10 + i * candleSpacing;
+  const candleX = (i: number) => 10 + i * candleSpacing;
   const priceY = (price: number) => plot.top + plotH - ((price - minP) / range) * plotH;
-  const lastCandleX = lastIndex >= 0 ? candleX(lastIndex) : plot.left + plotW / 2;
+  const lastCandleX = lastIndex >= 0 ? candleX(lastIndex) : plotW / 2;
   const lastCandleY = lastIndex >= 0 ? priceY((displayCandles[lastIndex].open + displayCandles[lastIndex].close) / 2) : plot.top + plotH / 2;
   const priceTicks = Array.from({ length: 6 }, (_, i) => minP + (range * i) / 5);
   const timeTicks = displayCandles.filter((_, i) => i % 6 === 0 || i === lastIndex);
@@ -292,83 +292,72 @@ export default function ProductPage() {
               </div>
             </div>
 
-                        <div
-              ref={chartScrollRef}
-              className="chart-viewport relative mt-4 w-full min-w-0"
-              onDoubleClick={() => {
-                const viewport = chartScrollRef.current;
-                if (viewport) viewport.scrollTo({ left: viewport.scrollWidth, behavior: "smooth" });
-              }}
-              title="Scroll horizontally to inspect history. Double-click the chart timeline to return to the latest candle."
-            >
-              <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} className="block" role="img" aria-label="Scrollable product price candlestick chart with price and time axes">
-                <defs>
-                  <clipPath id="chart-plot-clip">
-                    <rect x={plot.left} y={plot.top} width={plotW} height={plotH} />
-                  </clipPath>
-                </defs>
-                <rect x={plot.left} y={plot.top} width={plotW} height={plotH} fill="rgba(255,255,255,0.012)" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
+                        <div className="chart-frame mt-4" onDoubleClick={() => {
+              const viewport = chartScrollRef.current;
+              if (viewport) viewport.scrollTo({ left: viewport.scrollWidth, behavior: "smooth" });
+            }} title="Scroll inside the plot to inspect history. Double-click the chart to return to the latest candle.">
+              <svg className="chart-price-axis" width={plot.left} height={h} viewBox={`0 0 ${plot.left} ${h}`} aria-hidden="true">
+                <rect x="0" y="0" width={plot.left} height={h} fill="#0a100c" />
                 {priceTicks.map((tick, i) => {
                   const y = priceY(tick);
-                  return (
-                    <g key={`price-${i}`}>
-                      <line x1={plot.left} y1={y} x2={w - plot.right} y2={y} stroke="rgba(220,235,225,0.13)" strokeDasharray="3 5" />
-                      <text x={plot.left - 9} y={y + 3} textAnchor="end" fill="#87948b" fontSize="10" fontFamily="monospace">{`$${tick.toFixed(2)}`}</text>
-                    </g>
-                  );
+                  return <g key={`fixed-price-${i}`}>
+                    <line x1="0" y1={y} x2={plot.left} y2={y} stroke="rgba(220,235,225,0.12)" strokeDasharray="3 5" />
+                    <text x={plot.left - 8} y={y + 3} textAnchor="end" fill="#87948b" fontSize="9" fontFamily="monospace">{`$${tick.toFixed(2)}`}</text>
+                  </g>;
                 })}
-                {timeTicks.map((c, i) => {
-                  const candleIndex = displayCandles.indexOf(c);
-                  const x = candleX(candleIndex);
-                  const label = new Date(c.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-                  return (
-                    <g key={`time-${candleIndex}`}>
+                <text x="7" y="11" fill="#00ff88" fontSize="8" fontFamily="monospace">USD</text>
+              </svg>
+              <div ref={chartScrollRef} className="chart-plot-viewport">
+                <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} className="block" role="img" aria-label="Scrollable candlestick price history">
+                  <defs><clipPath id="chart-plot-clip"><rect x="0" y={plot.top} width={plotW} height={plotH} /></clipPath></defs>
+                  <rect x="0" y={plot.top} width={plotW} height={plotH} fill="rgba(255,255,255,0.012)" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
+                  {priceTicks.map((tick, i) => {
+                    const y = priceY(tick);
+                    return <line key={`grid-price-${i}`} x1="0" y1={y} x2={plotW} y2={y} stroke="rgba(220,235,225,0.13)" strokeDasharray="3 5" />;
+                  })}
+                  {timeTicks.map((c) => {
+                    const candleIndex = displayCandles.indexOf(c);
+                    const x = candleX(candleIndex);
+                    const label = new Date(c.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                    return <g key={`time-${candleIndex}`}>
                       <line x1={x} y1={plot.top} x2={x} y2={plot.top + plotH} stroke="rgba(220,235,225,0.075)" strokeDasharray="2 6" />
                       <text x={x} y={h - 12} textAnchor="middle" fill="#87948b" fontSize="10" fontFamily="monospace">{label}</text>
-                    </g>
-                  );
-                })}
-                <text x="8" y="13" fill="#00ff88" fontSize="9" fontFamily="monospace" letterSpacing="1">PRICE (USD)</text>
-                <g clipPath="url(#chart-plot-clip)">
-                  {displayCandles.map((c, i) => {
-                    const isLast = i === displayCandles.length - 1;
-                    const x = candleX(i);
-                    const yOpen = priceY(c.open);
-                    const yClose = priceY(c.close);
-                    const yHigh = priceY(Math.max(c.high, c.open, c.close));
-                    const yLow = priceY(Math.min(c.low, c.open, c.close));
-                    const isGreen = c.close >= c.open;
-                    const candleH = Math.max(Math.abs(yClose - yOpen), 3);
-                    const yBody = Math.min(yOpen, yClose);
-                    return (
-                      <g key={i} className={isLast && exploding ? "candle-explode" : ""}>
-                        <line x1={x} y1={yHigh} x2={x} y2={yLow} stroke={isGreen ? "#00ff88" : "#ff4563"} strokeWidth={isLast ? (exploding ? 5 : 3) : 2} strokeLinecap="round" />
-                        {isLast && peakBoost > 0.001 && (
-                          <line x1={x} y1={yHigh} x2={x} y2={yBody} stroke="#00ff88" strokeWidth={exploding ? 5 : 3} strokeLinecap="round" />
-                        )}
+                    </g>;
+                  })}
+                  <g clipPath="url(#chart-plot-clip)">
+                    {displayCandles.map((c, i) => {
+                      const isLast = i === displayCandles.length - 1;
+                      const x = candleX(i);
+                      const yOpen = priceY(c.open);
+                      const yClose = priceY(c.close);
+                      const yHigh = priceY(Math.max(c.high, c.open, c.close));
+                      const yLow = priceY(Math.min(c.low, c.open, c.close));
+                      const isGreen = c.close >= c.open;
+                      const candleH = Math.max(Math.abs(yClose - yOpen), 3);
+                      const yBody = Math.min(yOpen, yClose);
+                      return <g key={i} className={isLast && exploding ? "candle-explode" : ""}>
+                        <line x1={x} y1={yHigh} x2={x} y2={yLow} stroke={isGreen ? "#00ff88" : "#ff4563"} strokeWidth={isLast && exploding ? 5 : 2} strokeLinecap="round" />
                         <rect x={x - 8} y={yBody} width="16" height={candleH} fill={isGreen ? (exploding && isLast ? "#aaffcc" : "#00ff88") : "#ff4563"} stroke={isGreen ? "#00cc66" : "#d52d4d"} strokeWidth={exploding && isLast ? 3 : 1.2} rx="1.5" />
-                        {c.user && !isLast && (
-                          <g>
-                            <circle cx={x} cy={yHigh - 12} r="8" fill="#333" stroke="#fff" strokeWidth="1" className="cursor-pointer" onMouseEnter={() => setShowReview(c.review || null)} onMouseLeave={() => setShowReview(null)} />
-                            <text x={x} y={yHigh - 8} textAnchor="middle" fontSize="8" fill="#fff">{c.user?.[0]?.toUpperCase()}</text>
-                          </g>
-                        )}
-                      </g>
-                    );
-                  })}
-                  {exploding && Array.from({ length: 14 }).map((_, pi) => {
-                    const angle = (pi / 14) * Math.PI * 2;
-                    const distance = 34 + (pi % 4) * 13;
-                    const style = {
-                      "--tx": `${Math.cos(angle) * distance}px`,
-                      "--ty": `${Math.sin(angle) * distance - 24}px`,
-                      animationDelay: `${pi * 0.018}s`,
-                    } as CSSProperties;
-                    return <circle key={`${particleKey}-${pi}`} cx={lastCandleX} cy={lastCandleY} r={pi % 3 === 0 ? 3.5 : 2.5} className="chart-particle" style={style} />;
-                  })}
-                </g>
-              </svg>
-              <div className="chart-axis-hint">SCROLL TO EXPLORE HISTORY <span>DOUBLE-CLICK TIMELINE TO RETURN TO LIVE</span></div>
+                        {c.user && !isLast && <g>
+                          <circle cx={x} cy={yHigh - 12} r="8" fill="#333" stroke="#fff" strokeWidth="1" className="cursor-pointer" onMouseEnter={() => setShowReview(c.review || null)} onMouseLeave={() => setShowReview(null)} />
+                          <text x={x} y={yHigh - 8} textAnchor="middle" fontSize="8" fill="#fff">{c.user[0]?.toUpperCase()}</text>
+                        </g>}
+                      </g>;
+                    })}
+                    {exploding && Array.from({ length: 14 }).map((_, pi) => {
+                      const angle = (pi / 14) * Math.PI * 2;
+                      const distance = 34 + (pi % 4) * 13;
+                      const style = {
+                        "--tx": `${Math.cos(angle) * distance}px`,
+                        "--ty": `${Math.sin(angle) * distance - 24}px`,
+                        animationDelay: `${pi * 0.018}s`,
+                      } as CSSProperties;
+                      return <circle key={`${particleKey}-${pi}`} cx={lastCandleX} cy={lastCandleY} r={pi % 3 === 0 ? 3.5 : 2.5} className="chart-particle" style={style} />;
+                    })}
+                  </g>
+                </svg>
+              </div>
+              <div className="chart-axis-hint">SCROLL INSIDE CHART TO EXPLORE HISTORY <span>DOUBLE-CLICK TO RETURN TO LIVE</span></div>
             </div>
 
             {showReview && (
@@ -385,12 +374,11 @@ export default function ProductPage() {
             <div className="trade-ticket-label">MARKET <span>PRODUCT PURCHASE</span></div>
             <label className="trade-amount-label" htmlFor="buy-amount">
               <span>QUANTITY</span>
-              <span className="trade-currency">$</span>
               <input
                 id="buy-amount"
                 type="number"
                 min="0"
-                step="0.01"
+                step="1"
                 value={buyAmount}
                 onChange={(event) => setBuyAmount(event.target.value)}
                 aria-label="Quantity of units to purchase"
@@ -402,7 +390,7 @@ export default function ProductPage() {
               ))}
             </div>
             <div className="trade-estimate">
-              <span>QUANTITY <b>{buyQty}</b></span>
+              <span>SELECTED <b>{buyQty} {buyQty === 1 ? "UNIT" : "UNITS"}</b></span>
               <span>UNIT PRICE <b>${currentPrice.toFixed(2)}</b></span>
               <span>STOCK <b>{product.stock - product.sold}</b></span>
             </div>
