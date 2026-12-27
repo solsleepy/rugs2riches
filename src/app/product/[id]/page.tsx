@@ -65,6 +65,14 @@ function sineEase(t: number) {
   return 0.5 - 0.5 * Math.cos(Math.PI * t);
 }
 
+// The illustrative candle impact grows with both units and share of total stock.
+// Sublinear unit growth keeps large purchases dramatic without runaway spikes.
+function purchaseImpact(quantity: number, totalStock: number) {
+  const units = Math.max(0, quantity);
+  const stockShare = Math.min(1, units / Math.max(1, totalStock));
+  return 0.01 * Math.pow(units, 0.65) + 0.1 * stockShare;
+}
+
 export default function ProductPage() {
   const params = useParams();
   const id = params.id as string;
@@ -147,7 +155,8 @@ export default function ProductPage() {
     playTone(nextQty > 1 ? 440 + Math.min(nextQty, 30) * 30 : 320, 0.09, "triangle");
     if (animRef.current !== null) cancelAnimationFrame(animRef.current);
     const from = previewBoostRef.current;
-    const to = 1 + Math.max(0, nextQty - 1) * 0.012;
+    const previewLift = Math.max(0, purchaseImpact(nextQty, product.stock) - purchaseImpact(1, product.stock));
+    const to = 1 + previewLift * 0.8;
     const start = performance.now();
     const animate = (now: number) => {
       const progress = Math.min(1, (now - start) / 420);
@@ -180,8 +189,10 @@ export default function ProductPage() {
     setShaking(true);
     setParticleKey((k) => k + 1);
 
-    const peak = 0.045 + Math.random() * 0.035;
-    const settledLift = peak * (0.72 + Math.random() * 0.14);
+    const nominalImpact = purchaseImpact(buyQty, product.stock);
+    const peak = nominalImpact * (0.88 + Math.random() * 0.24);
+    const settledLift = peak * (0.78 + Math.random() * 0.12);
+    const lowerWick = Math.min(0.003, peak * (0.1 + Math.random() * 0.08));
     // Store the settled purchase candle and its actual high in history.
     // The animation only supplies the temporary difference above its close.
     const peakOvershoot = (1 + peak) / (1 + settledLift) - 1;
@@ -205,12 +216,11 @@ export default function ProductPage() {
 
     setCandles((prev) => {
       const last = prev[prev.length - 1] || { close: currentPrice, time: Date.now() };
-      const baseClose = last.close * (1 + 0.004 * buyQty);
       return [...prev, {
         open: last.close,
-        close: baseClose * (1 + settledLift),
-        high: baseClose * (1 + peak),
-        low: last.close * 0.997,
+        close: last.close * (1 + settledLift),
+        high: last.close * (1 + peak),
+        low: last.close * (1 - lowerWick),
         time: last.time + 5 * 60 * 1000,
         review: "You just bought this!",
         user: "you",
