@@ -52,7 +52,7 @@ function useWatchlist() {
   return context;
 }
 
-type IconName = "terminal" | "discover" | "leaderboard" | "thesis" | "basket" | "account" | "star" | "chevron";
+type IconName = "terminal" | "discover" | "leaderboard" | "thesis" | "basket" | "account" | "star" | "chevron" | "checkout";
 function NavIcon({ name, filled = false }: { name: IconName; filled?: boolean }) {
   let shape: ReactNode;
   switch (name) {
@@ -70,6 +70,9 @@ function NavIcon({ name, filled = false }: { name: IconName; filled?: boolean })
       break;
     case "basket":
       shape = <><path d="M4 8h16l-1 13H5L4 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></>;
+      break;
+    case "checkout":
+      shape = <><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9h18M7 15h4M15 15h2"/></>;
       break;
     case "account":
       shape = <><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20v-2a7.5 7.5 0 0 1 15 0v2"/></>;
@@ -106,27 +109,34 @@ const navigation: { href: string; label: string; icon: IconName }[] = [
 
 export function SiteHeader() {
   const pathname = usePathname() ?? "/";
-  const compact = pathname === "/shop" || pathname.startsWith("/product/");
+  const tradingRoute = pathname === "/shop" || pathname.startsWith("/product/");
+  const [compact, setCompact] = useState(false);
   const { ids, ready } = useWatchlist();
-  const { items } = useBasket();
+  const { items, removeItem } = useBasket();
   const basketCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const basketTotal = items.reduce((sum, item) => {
     const product = getProduct(item.productId);
     return sum + (product ? getCurrentPrice(product) * item.quantity : 0);
   }, 0);
-  const [watchOverride, setWatchOverride] = useState<{ path: string; open: boolean } | null>(null);
-  useEffect(() => { setWatchOverride(null); }, [pathname]);
-  const watchOpen = watchOverride?.path === pathname ? watchOverride.open : compact;
+  type DrawerView = "watchlist" | "basket";
+  const [drawerOverride, setDrawerOverride] = useState<{ path: string; view: DrawerView; open: boolean } | null>(null);
+  useEffect(() => { setDrawerOverride(null); }, [pathname]);
+  const drawer = drawerOverride?.path === pathname ? drawerOverride : { path: pathname, view: "watchlist" as DrawerView, open: tradingRoute };
+  const toggleDrawer = (view: DrawerView) => {
+    setDrawerOverride({ path: pathname, view, open: !(drawer.open && drawer.view === view) });
+  };
+  const watchOpen = drawer.open && drawer.view === "watchlist";
+  const basketOpen = drawer.open && drawer.view === "basket";
   const watchProducts = ids.map(getProduct).filter((product): product is (typeof products)[number] => Boolean(product));
 
   return (
-    <header className="r2r-site-header" data-compact={compact} data-watch-open={watchOpen}>
+    <header className="r2r-site-header" data-compact={compact} data-drawer-open={drawer.open}>
       <div className="r2r-header-inner r2r-nav-row">
         <Link href="/" className="brand-lockup r2r-brand" aria-label="Rugs2Riches home" title="Home">
           <Image src="/logo.png" alt="" width={54} height={54} priority className="brand-mark"/>
           <span className="r2r-wordmark">RUGS<span className="brand-green">2</span>RICHES</span>
         </Link>
-        <nav className="r2r-main-nav" aria-label="Main navigation">
+        <nav id="r2r-main-navigation" className="r2r-main-nav" aria-label="Main navigation">
           {navigation.map(({ href, label, icon }) => {
             const active = pathname === href || (href === "/shop" && pathname.startsWith("/product/"));
             return <Link key={href} href={href} className={`r2r-nav-link ${active ? "is-current" : ""}`} aria-current={active ? "page" : undefined} aria-label={label} title={label}>
@@ -135,31 +145,51 @@ export function SiteHeader() {
           })}
         </nav>
         <div className="r2r-header-actions">
-          <button type="button" className={`r2r-nav-link r2r-watch-toggle ${watchOpen ? "is-current" : ""}`} aria-label={`Watchlist, ${ids.length} saved items`} title="Watchlist" aria-expanded={watchOpen} aria-controls="r2r-watchlist"
-            onClick={() => setWatchOverride({ path: pathname, open: !watchOpen })}>
+          <button type="button" className={`r2r-nav-link r2r-watch-toggle ${watchOpen ? "is-current" : ""}`} aria-label={`Watchlist, ${ids.length} saved items`} title="Watchlist" aria-expanded={watchOpen} aria-controls="r2r-header-drawer"
+            onClick={() => toggleDrawer("watchlist")}>
             <NavIcon name="star" filled={ids.length > 0}/>
             {ids.length > 0 && <span className="r2r-count">{ids.length}</span>}
           </button>
-          <Link href="/basket" className={`r2r-nav-link r2r-basket-link ${pathname === "/basket" ? "is-current" : ""}`} aria-label={`Basket, ${basketCount} units, $${basketTotal.toFixed(2)}`} title={`Basket · $${basketTotal.toFixed(2)}`} aria-current={pathname === "/basket" ? "page" : undefined}>
+          <button type="button" className={`r2r-nav-link r2r-basket-link ${basketOpen ? "is-current" : ""}`} aria-label={`Basket, ${basketCount} units, $${basketTotal.toFixed(2)}`} title={`Basket · $${basketTotal.toFixed(2)}`} aria-expanded={basketOpen} aria-controls="r2r-header-drawer" onClick={() => toggleDrawer("basket")}>
             <NavIcon name="basket"/><span className="r2r-basket-label">Basket</span>
             {basketCount > 0 && <span className="r2r-count">{basketCount}</span>}
+          </button>
+          <Link href="/checkout" className={`r2r-nav-link r2r-checkout-link ${pathname === "/checkout" ? "is-current" : ""}`} aria-label="Checkout" title="Checkout" aria-current={pathname === "/checkout" ? "page" : undefined}>
+            <NavIcon name="checkout"/><span className="r2r-checkout-label">Checkout</span>
           </Link>
           <Link href="/account" className={`r2r-nav-link ${pathname === "/account" ? "is-current" : ""}`} aria-label="Account" title="Account" aria-current={pathname === "/account" ? "page" : undefined}><NavIcon name="account"/></Link>
+          <button type="button" className="r2r-nav-link r2r-header-collapse" aria-label={compact ? "Expand navigation" : "Collapse navigation"} title={compact ? "Expand navigation" : "Collapse navigation"} aria-expanded={!compact} aria-controls="r2r-main-navigation" onClick={() => setCompact((prev) => !prev)}>
+            <NavIcon name="chevron"/>
+          </button>
         </div>
       </div>
-      <div className={`r2r-watch-drop ${watchOpen ? "is-open" : ""}`} id="r2r-watchlist" inert={!watchOpen} aria-hidden={!watchOpen}>
+      <div className={`r2r-watch-drop ${drawer.open ? "is-open" : ""}`} id="r2r-header-drawer" inert={!drawer.open} aria-hidden={!drawer.open}>
         <div className="r2r-watch-clip">
           <div className="r2r-header-inner r2r-watch-row">
-            <div className="r2r-watch-label"><NavIcon name="star"/> <span>WATCHLIST</span></div>
-            <div className="r2r-watch-items">
-              {!ready ? <span className="r2r-watch-empty">Loading saved items…</span> : watchProducts.length === 0 ? <span className="r2r-watch-empty">Star any product to add it here.</span> : watchProducts.map((product) => (
-                <div className="r2r-watch-item" key={product.id}>
-                  <Link href={`/product/${product.id}`} title={product.name}><span>{product.name}</span><b>${getCurrentPrice(product).toFixed(2)}</b></Link>
-                  <StarButton productId={product.id} className="r2r-watch-remove"/>
-                </div>
-              ))}
+            <div className="r2r-watch-label"><NavIcon name={drawer.view === "watchlist" ? "star" : "basket"}/> <span>{drawer.view === "watchlist" ? "WATCHLIST" : "BASKET"}</span></div>
+            <div className="r2r-watch-items" key={drawer.view}>
+              {drawer.view === "watchlist" ? (
+                !ready ? <span className="r2r-watch-empty">Loading saved items…</span> : watchProducts.length === 0 ? <span className="r2r-watch-empty">Star any product to add it here.</span> : watchProducts.map((product) => (
+                  <div className="r2r-watch-item" key={product.id}>
+                    <Link href={`/product/${product.id}`} title={product.name}><span>{product.name}</span><b>${getCurrentPrice(product).toFixed(2)}</b></Link>
+                    <StarButton productId={product.id} className="r2r-watch-remove"/>
+                  </div>
+                ))
+              ) : (
+                basketCount === 0 ? <span className="r2r-watch-empty">Your basket is empty.</span> : items.map((item) => {
+                  const product = getProduct(item.productId);
+                  if (!product) return null;
+                  return <div className="r2r-watch-item r2r-basket-item" key={`${item.productId}-${item.color}`}>
+                    <Link href={`/product/${product.id}`} title={`${product.name} · ${item.color}`}>
+                      <span>{product.name}</span><small>{item.color} ×{item.quantity}</small><b>${(getCurrentPrice(product) * item.quantity).toFixed(2)}</b>
+                    </Link>
+                    <button type="button" className="r2r-basket-remove" title={`Remove ${product.name} (${item.color})`} aria-label={`Remove ${product.name} (${item.color}) from basket`} onClick={() => removeItem(item.productId, item.color)}>×</button>
+                  </div>;
+                })
+              )}
             </div>
-            <button type="button" className="r2r-watch-close" aria-label="Collapse watchlist" title="Collapse watchlist" onClick={() => setWatchOverride({ path: pathname, open: false })}><NavIcon name="chevron"/></button>
+            {drawer.view === "basket" && <div className="r2r-basket-summary"><span>Total <b>${basketTotal.toFixed(2)}</b></span><Link href="/basket" title="Edit basket">Edit</Link></div>}
+            <button type="button" className="r2r-watch-close" aria-label={`Collapse ${drawer.view}`} title={`Collapse ${drawer.view}`} onClick={() => setDrawerOverride({ path: pathname, view: drawer.view, open: false })}><NavIcon name="chevron"/></button>
           </div>
         </div>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useBasket } from "@/components/BasketProvider";
 import { getProduct, getCurrentPrice } from "@/lib/products";
 
@@ -67,9 +68,9 @@ export default function BasketPage() {
             <span>Total</span>
             <span className="text-green-400">${total.toFixed(2)}</span>
           </div>
-          <button className="w-full mt-4 rough-border py-4 text-xl font-marker hover:bg-green-500/20">
-            Mock Checkout
-          </button>
+          <Link href="/checkout" className="block w-full mt-4 rough-border py-4 text-center text-xl font-marker hover:bg-green-500/20">
+            Continue to checkout
+          </Link>
           <p className="text-xs opacity-50 text-center mt-2">Payments mocked for prototype</p>
         </div>
       )}
