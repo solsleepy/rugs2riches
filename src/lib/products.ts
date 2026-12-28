@@ -1,3 +1,5 @@
+import { productImages, type ProductImage } from "./product-images";
+
 export type Product = {
   id: string;
   name: string;
@@ -8,6 +10,7 @@ export type Product = {
   colors: { name: string; hex: string }[];
   sizes?: string[];
   image: string;
+  images: ProductImage[];
   description: string;
   category: "new" | "best-price" | "best-sellers";
 };
@@ -25,7 +28,8 @@ export const products: Product[] = [
       { name: "Green", hex: "#00ff88" },
       { name: "Red", hex: "#ff3355" },
     ],
-    image: "/diamond-hat-front.png",
+    image: productImages["diamond-hat"][0].src,
+    images: productImages["diamond-hat"],
     description: "Hold through the dip. Rough embroidered diamond hands.",
     category: "best-sellers",
   },
@@ -41,7 +45,8 @@ export const products: Product[] = [
       { name: "Washed Black", hex: "#222" },
     ],
     sizes: ["S", "M", "L", "XL", "XXL"],
-    image: "/hoodie-front.png",
+    image: productImages["r2r-hoodie"][0].src,
+    images: productImages["r2r-hoodie"],
     description: "Heavy blend with the rising chart printed roughly on the back.",
     category: "new",
   },
@@ -58,7 +63,8 @@ export const products: Product[] = [
       { name: "Green", hex: "#00ff88" },
     ],
     sizes: ["S", "M", "L", "XL"],
-    image: "/tee-front.png",
+    image: productImages["r2r-tee"][0].src,
+    images: productImages["r2r-tee"],
     description: "Garment dyed tee. Front R logo, back chart.",
     category: "best-price",
   },
@@ -73,7 +79,8 @@ export const products: Product[] = [
       { name: "Natural", hex: "#c4a574" },
       { name: "Black", hex: "#111" },
     ],
-    image: "/rug-hat-front.png",
+    image: productImages["rug-hat"][0].src,
+    images: productImages["rug-hat"],
     description: "From rugs to riches. Textured weave feel.",
     category: "new",
   },
@@ -88,8 +95,9 @@ export const products: Product[] = [
       { name: "Clear", hex: "#ffffff" },
       { name: "Black", hex: "#111" },
     ],
-    image: "/iphone-case.png",
-    description: "Protect your bag while the chart goes up.",
+    image: productImages["iphone-case"][0].src,
+    images: productImages["iphone-case"],
+    description: "Protect your bag while the chart goes up. iPhone 17 and 18 series only.",
     category: "best-sellers",
   },
   {
@@ -103,7 +111,8 @@ export const products: Product[] = [
       { name: "Gold", hex: "#ffd700" },
       { name: "Green", hex: "#00ff88" },
     ],
-    image: "/coin-toy.jpg",
+    image: productImages["coin-toy"][0].src,
+    images: productImages["coin-toy"],
     description: "Squeeze the volatility out.",
     category: "best-price",
   },

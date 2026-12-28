@@ -4,7 +4,6 @@ import { useState, useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
 import { getProduct, getCurrentPrice } from "@/lib/products";
 import { useBasket } from "@/components/BasketProvider";
 import { isValidBasketSize, matchesBasketVariant } from "@/lib/basket";
@@ -13,6 +12,7 @@ import {
   TIMEFRAMES, TICK_INTERVAL, tickStart, buildSimulatedHistory, advanceSimulatedHistory,
   recentSimulatedTicks, formatCandleTime, type Timeframe, type MarketCandle, type MarketTick,
 } from "@/lib/market-chart";
+import ProductGallery from "@/components/ProductGallery";
 
 type Candle = MarketCandle & { review?: string; user?: string; reviewTime?: number };
 type ReviewPopup = { user: string; review: string; time: number; candleTime: number; left: number; top: number; width: number; above: boolean };
@@ -204,9 +204,7 @@ export default function ProductPage() {
     <div className={`mx-auto min-h-screen max-w-[1700px] p-4 md:p-8 ${shaking ? "shake" : ""}`}>
       <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(230px,1fr)_minmax(0,3fr)]">
         <div className="grid min-w-0 items-start gap-4 sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)] sm:gap-6 xl:block">
-          <div className="relative w-full aspect-square max-w-md rough-border overflow-hidden r2r-product-backlight">
-            <Image src={product.image} alt={product.name} fill className="object-contain p-4" unoptimized />
-          </div>
+          <ProductGallery key={product.id} productName={product.name} images={product.images} showViewSelector={product.id === "iphone-case"} />
           <div className="min-w-0 xl:mt-4">
             <p className="mt-2 opacity-80">{product.description}</p>
             <div className="mt-4 flex gap-2">
