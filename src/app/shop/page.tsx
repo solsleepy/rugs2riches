@@ -322,8 +322,8 @@ function ProductRow({ product, onInteraction }: { product: Product; onInteractio
   ) : null;
 
   return (
-    <div data-product-id={product.id} className={`r2r-compact-card ${shaking ? "shake" : ""}`} onClick={openListing}>
-      <div className="r2r-compact-photo-col">
+    <div data-product-id={product.id} role="row" className={`r2r-compact-card ${shaking ? "shake" : ""}`} onClick={openListing}>
+      <div className="r2r-compact-photo-col" role="cell">
         <div className="r2r-compact-photo-wrap">
           <button ref={iconRef} type="button" aria-label={`Preview ${product.name}`} aria-expanded={hovered}
             className="r2r-compact-photo r2r-product-backlight" onPointerEnter={handleImagePointerEnter}
@@ -337,7 +337,7 @@ function ProductRow({ product, onInteraction }: { product: Product; onInteractio
         <span className="r2r-compact-photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="9" r="1.6"/><path d="m4 16 5-4 4 3 3-5 4 4"/></svg>{product.images.length} {product.images.length === 1 ? "PHOTO" : "PHOTOS"}</span>
       </div>
       {imagePopup}
-      <div className="r2r-compact-info">
+      <div className="r2r-compact-info" role="cell">
         <div>
           <div className="r2r-compact-title"><Link href={productHref}>{product.name}</Link>
             <span className={`r2r-compact-change ${move >= 0 ? "is-up" : "is-down"}`} title="Illustrative 24-hour price movement">{move >= 0 ? "+" : ""}{move.toFixed(2)}%</span></div>
@@ -354,6 +354,7 @@ function ProductRow({ product, onInteraction }: { product: Product; onInteractio
       </div>
       {descPopup}
       {burstParticles}
+      <div className="r2r-compact-market-cell" role="cell">
       <button ref={buyRef} type="button" className="r2r-compact-buy" disabled={!remaining}
         aria-label={hasSizes ? `Select size for ${product.name}` : `Buy ${product.name}`}
         aria-haspopup={hasSizes ? "dialog" : undefined} aria-expanded={hasSizes ? pickerOpen : undefined} onClick={handleBuy}>
@@ -365,6 +366,7 @@ function ProductRow({ product, onInteraction }: { product: Product; onInteractio
         <span className="r2r-compact-stock"><small>STOCK</small><strong>{remaining}/{product.stock}</strong></span>
         <span className="r2r-compact-buy-bottom"><small>24H · DEMO</small><span className="r2r-compact-buy-label"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M9 0 2 9h5l-1 7 8-10H9z"/></svg>{!remaining ? "SOLD OUT" : added ? "ADDED" : "BUY"}</span></span>
       </button>
+      </div>
       {picker}
     </div>
   );
@@ -397,7 +399,7 @@ function Column({ title, items, isNew, isHot, paused, pausedRef, onPause, instan
     if (!isNew) return;
     const cycle = () => {
       setNewList((prev) => {
-        if (prev.length === 0) return prev;
+        if (pausedRef.current || prev.length === 0) return prev;
         const next = [...prev];
         const last = next.pop()!;
         next.unshift(last);
@@ -431,7 +433,7 @@ function Column({ title, items, isNew, isHot, paused, pausedRef, onPause, instan
       });
       const sorted = [...items].sort((a, b) => (viewsRef.current[b.id] || 0) - (viewsRef.current[a.id] || 0));
       const count = 4 + Math.floor(Math.random() * 3);
-      setHotList(sorted.slice(0, count));
+      setHotList(prev => pausedRef.current ? prev : sorted.slice(0, count));
     };
 
     if (!pausedRef.current) updateHot();
@@ -458,19 +460,19 @@ function Column({ title, items, isNew, isHot, paused, pausedRef, onPause, instan
   });
 
   return (
-    <div className="flex flex-col min-w-[300px] md:min-w-[320px] flex-1 r2r-terminal-column terminal-bg rough-border overflow-hidden relative">
-      <div className="flex items-center justify-between px-3 py-2.5 sticky top-0 bg-[#111]/95 backdrop-blur-sm z-10 border-b border-white/5">
-        <h2 className="text-base font-marker text-green-400 tracking-wide">{title} {paused && <small className="r2r-paused-label" role="status">(Paused)</small>}</h2>
-        <button
-          onClick={() => setShowFilters(!showFilters)}
-          className="text-xs px-2.5 py-1 rough-border hover:bg-white/10 transition-colors"
-        >
-          Filters
+    <div className="flex flex-col min-w-[300px] md:min-w-[320px] flex-1 r2r-terminal-column r2r-terminal-table overflow-hidden relative">
+      <div className="r2r-terminal-table-toolbar">
+        <div className="r2r-table-title">
+          <div className="r2r-table-kicker"><span className="r2r-table-led" aria-hidden="true"/> R2R / TERMINAL <span className="r2r-table-dot">·</span> {String(filtered.length).padStart(2, "0")} LISTINGS</div>
+          <h2>{title} {paused && <small className="r2r-paused-label" role="status">(Paused)</small>}</h2>
+        </div>
+        <button type="button" onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters} className="r2r-terminal-filter">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/><circle cx="7" cy="5" r="2" fill="currentColor" stroke="none"/><circle cx="13" cy="10" r="2" fill="currentColor" stroke="none"/><circle cx="8" cy="15" r="2" fill="currentColor" stroke="none"/></svg> Filters
         </button>
       </div>
 
       {showFilters && (
-        <div className="absolute z-40 top-11 right-2 w-64 bg-zinc-900/95 backdrop-blur-md rough-border p-4 shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="absolute z-40 top-[63px] right-2 w-64 bg-zinc-900/95 backdrop-blur-md rough-border p-4 shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200">
           <div className="flex justify-between items-center mb-3">
             <span className="font-marker text-sm">Filters</span>
             <button onClick={() => setShowFilters(false)} className="text-sm opacity-70 hover:opacity-100">✕</button>
@@ -534,18 +536,23 @@ function Column({ title, items, isNew, isHot, paused, pausedRef, onPause, instan
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto bg-black/20 r2r-compact-list"
+      <div className="flex-1 overflow-y-auto r2r-compact-list r2r-terminal-table-scroll" role="table" aria-label={title + " listings"}
         onPointerEnter={(e) => { if (e.pointerType !== "touch") pause("hover", true); }}
         onPointerLeave={(e) => { if (e.pointerType !== "touch") pause("hover", false); }}
         onFocusCapture={(e) => pause("focus", (e.target as Element).matches(":focus-visible"))}
         onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) pause("focus", false); }}
         onPointerDownCapture={(e) => { if (e.pointerType === "touch") { if (touchTimer.current) clearTimeout(touchTimer.current); pause("touch", true); } }}
         onPointerUpCapture={releaseTouch} onPointerCancelCapture={releaseTouch}>
-        {filtered.length === 0 ? (
-          <div className="p-6 text-center text-sm opacity-40">No items match filters</div>
-        ) : (
-          filtered.map((p) => <ProductRow key={p.id} product={p} onInteraction={pause} />)
-        )}
+        <div className="r2r-table-columns" role="row">
+          <span role="columnheader">PHOTO</span><span role="columnheader">LISTING / 24H</span><span role="columnheader">PRICE / BUY</span>
+        </div>
+        <div role="rowgroup" className="r2r-table-rows">
+          {filtered.length === 0 ? (
+            <div role="row" className="r2r-table-empty"><span role="cell">No items match filters</span></div>
+          ) : (
+            filtered.map((p) => <ProductRow key={p.id} product={p} onInteraction={pause} />)
+          )}
+        </div>
       </div>
     </div>
   );
@@ -569,7 +576,7 @@ export default function ShopPage() {
   const shared = { paused, pausedRef, onPause };
 
   return (
-    <div className="flex flex-col bg-black">
+    <div className="flex flex-col r2r-terminal-workspace">
       {/* Mobile tabs */}
       <div className="md:hidden flex border-b border-white/10">
         <button
