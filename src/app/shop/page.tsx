@@ -1,15 +1,18 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { products, getCurrentPrice, Product } from "@/lib/products";
+import { products, getCurrentPrice, marketMoves, type Product } from "@/lib/products";
+import { isValidBasketSize } from "@/lib/basket";
 import { useBasket } from "@/components/BasketProvider";
 import { StarButton } from "@/components/MarketShell";
 
-function ProductRow({ product }: { product: Product }) {
+type PauseChange = (reason: string, active: boolean) => void;
+
+function ProductRow({ product, onInteraction }: { product: Product; onInteraction: PauseChange }) {
   const { addItem } = useBasket();
   const router = useRouter();
   const productHref = `/product/${product.id}`;
@@ -23,7 +26,13 @@ function ProductRow({ product }: { product: Product }) {
   };
   const [hovered, setHovered] = useState(false);
   const [tapPreview, setTapPreview] = useState(false);
-  const [colorHover, setColorHover] = useState<string | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const [pickerPos, setPickerPos] = useState({ top: 0, left: 0, width: 270 });
+  const [added, setAdded] = useState(false);
+  const pickerRef = useRef<HTMLDivElement>(null);
+  const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const animationTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [showDesc, setShowDesc] = useState(false);
   const [popupPos, setPopupPos] = useState({ top: 0, left: 0, size: 0 });
   const [descPos, setDescPos] = useState({ top: 0, left: 0 });
@@ -31,10 +40,67 @@ function ProductRow({ product }: { product: Product }) {
   const [bursting, setBursting] = useState(false);
   const [burstKey, setBurstKey] = useState(0);
   const iconRef = useRef<HTMLButtonElement>(null);
-  const descRef = useRef<HTMLDivElement>(null);
+  const descRef = useRef<HTMLButtonElement>(null);
   const buyRef = useRef<HTMLButtonElement>(null);
   const price = getCurrentPrice(product);
-  const remaining = product.stock - product.sold;
+  const remaining = Math.max(0, product.stock - product.sold);
+  const move = marketMoves[product.id] ?? 0;
+  const hasSizes = Boolean(product.sizes?.length);
+  const sizesLabel = product.sizes?.length ? product.sizes[0] + "–" + product.sizes[product.sizes.length - 1] : null;
+  const typeLabel = ({ hoodie: "Hoodie", tshirt: "Tee", hat: "Hat", case: "Case", toy: "Collectible" })[product.type];
+  const pauseKey = "row:" + product.id;
+
+  useEffect(() => {
+    onInteraction(pauseKey, pickerOpen || (hovered && tapPreview));
+    return () => onInteraction(pauseKey, false);
+  }, [onInteraction, pauseKey, pickerOpen, hovered, tapPreview]);
+
+  useEffect(() => () => {
+    if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
+    animationTimers.current.forEach(clearTimeout);
+  }, []);
+
+  const positionPicker = useCallback(() => {
+    const rect = buyRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const width = Math.min(294, window.innerWidth - 24);
+    const height = pickerRef.current?.offsetHeight || 206;
+    const availableBelow = window.innerHeight - rect.bottom - 12;
+    const idealTop = availableBelow >= height + 8 ? rect.bottom + 8 : rect.top - height - 8;
+    setPickerPos({
+      width,
+      left: Math.max(12, Math.min(window.innerWidth - width - 12, rect.right - width)),
+      top: Math.max(12, Math.min(window.innerHeight - height - 12, idealTop)),
+    });
+  }, []);
+
+  const closePicker = useCallback((restoreFocus = false) => {
+    setPickerOpen(false);
+    onInteraction(pauseKey, false);
+    if (restoreFocus) buyRef.current?.focus({ preventScroll: true });
+  }, [onInteraction, pauseKey]);
+
+  useEffect(() => {
+    if (!pickerOpen) return;
+    positionPicker();
+    pickerRef.current?.querySelector<HTMLButtonElement>("[data-size-option]")?.focus({ preventScroll: true });
+    const outside = (event: PointerEvent) => {
+      const node = event.target as Node;
+      if (!pickerRef.current?.contains(node) && !buyRef.current?.contains(node)) closePicker();
+    };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") { event.preventDefault(); closePicker(true); } };
+    const reposition = () => positionPicker();
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    window.addEventListener("resize", reposition);
+    window.addEventListener("scroll", reposition, true);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+      window.removeEventListener("resize", reposition);
+      window.removeEventListener("scroll", reposition, true);
+    };
+  }, [pickerOpen, closePicker, positionPicker]);
 
   const updatePopupPos = () => {
     if (!iconRef.current) return;
@@ -99,24 +165,56 @@ function ProductRow({ product }: { product: Product }) {
   const handleDescClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const next = !showDesc;
+    const next = window.matchMedia("(hover: hover) and (pointer: fine)").matches ? true : !showDesc;
     setShowDesc(next);
     if (next) requestAnimationFrame(updateDescPos);
   };
 
-  const handleBuy = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (product.sizes?.length) {
-      router.push(productHref);
-      return;
-    }
-    addItem({ productId: product.id, color: product.colors[0].name, size: null });
+  const addToBasket = (size: string | null) => {
+    if (!remaining || !isValidBasketSize(product.sizes, size)) return;
+    addItem({ productId: product.id, color: product.colors[0].name, size });
+    setAdded(true);
+    if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
+    feedbackTimer.current = setTimeout(() => setAdded(false), 1400);
     setShaking(true);
     setBursting(true);
     setBurstKey((k) => k + 1);
-    setTimeout(() => setShaking(false), 350);
-    setTimeout(() => setBursting(false), 600);
+    animationTimers.current.forEach(clearTimeout);
+    animationTimers.current = [
+      setTimeout(() => setShaking(false), 350),
+      setTimeout(() => setBursting(false), 600),
+    ];
   };
+
+  const handleBuy = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!remaining) return;
+    if (hasSizes) {
+      if (pickerOpen) { closePicker(); return; }
+      setSelectedSize(null);
+      positionPicker();
+      onInteraction(pauseKey, true);
+      setPickerOpen(true);
+      return;
+    }
+    addToBasket(null);
+  };
+
+  const picker = pickerOpen ? createPortal(
+    <div ref={pickerRef} className="r2r-quick-picker" role="dialog" aria-label={`Choose size for ${product.name}`}
+      style={pickerPos} data-row-action onClick={(e) => e.stopPropagation()}>
+      <div className="r2r-picker-heading"><span>SELECT SIZE</span><button type="button" aria-label="Close size picker" onClick={() => closePicker(true)}>×</button></div>
+      <p>{product.name} <strong>${price.toFixed(2)}</strong></p>
+      <div className="r2r-picker-sizes" role="group" aria-label="Available sizes">
+        {product.sizes?.map(size => <button type="button" data-size-option key={size} aria-pressed={selectedSize === size} onClick={() => setSelectedSize(size)}>{size}</button>)}
+      </div>
+      <button type="button" className="r2r-picker-confirm" disabled={!selectedSize}
+        onClick={() => { if (!selectedSize) return; addToBasket(selectedSize); closePicker(true); }}>
+        {selectedSize ? `ADD SIZE ${selectedSize} TO BASKET` : "CHOOSE A SIZE"}
+      </button>
+      <Link className="r2r-picker-details" href={productHref} onClick={() => closePicker()}>View full listing →</Link>
+    </div>, document.body
+  ) : null;
 
   useEffect(() => {
     if (!hovered) return;
@@ -224,89 +322,68 @@ function ProductRow({ product }: { product: Product }) {
   ) : null;
 
   return (
-    <div className={`flex items-center gap-3 px-3 py-4 lg:py-5 hover:bg-white/[0.03] transition-colors relative group border-b border-white/[0.07] cursor-pointer ${shaking ? "shake" : ""}`} onClick={openListing}>
-      <div className="relative shrink-0">
-      <button
-        ref={iconRef}
-        type="button"
-        aria-label={`Preview ${product.name}`}
-        aria-expanded={hovered}
-        className="relative h-20 w-20 lg:h-24 lg:w-24 2xl:h-28 2xl:w-28 flex-shrink-0 overflow-hidden rounded-lg border border-white/20 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-green-400 r2r-product-backlight"
-        onPointerEnter={handleImagePointerEnter}
-        onPointerLeave={(e) => { if (e.pointerType !== "touch") setHovered(false); }}
-        onFocus={(e) => {
-          if (e.currentTarget.matches(":focus-visible")) {
-            setTapPreview(false);
-            updatePopupPos();
-            setHovered(true);
-          }
-        }}
-        onBlur={() => { if (!tapPreview) setHovered(false); }}
-        onClick={handleImageClick}
-      >
-        <Image
-          src={product.image}
-          alt={product.name}
-          fill
-          sizes="(min-width: 1536px) 112px, (min-width: 1024px) 96px, 80px"
-          className="object-contain p-1"
-          unoptimized
-        />
-      </button>
-      <StarButton productId={product.id} className="r2r-thumbnail-star" />
+    <div data-product-id={product.id} className={`r2r-compact-card ${shaking ? "shake" : ""}`} onClick={openListing}>
+      <div className="r2r-compact-photo-col">
+        <div className="r2r-compact-photo-wrap">
+          <button ref={iconRef} type="button" aria-label={`Preview ${product.name}`} aria-expanded={hovered}
+            className="r2r-compact-photo r2r-product-backlight" onPointerEnter={handleImagePointerEnter}
+            onPointerLeave={(e) => { if (e.pointerType !== "touch") setHovered(false); }}
+            onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) { setTapPreview(false); updatePopupPos(); setHovered(true); } }}
+            onBlur={() => { if (!tapPreview) setHovered(false); }} onClick={handleImageClick}>
+            <Image src={product.image} alt={product.name} fill sizes="112px" className="object-contain p-1" unoptimized />
+          </button>
+          <StarButton productId={product.id} className="r2r-thumbnail-star" />
+        </div>
+        <span className="r2r-compact-photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="9" r="1.6"/><path d="m4 16 5-4 4 3 3-5 4 4"/></svg>{product.images.length} {product.images.length === 1 ? "PHOTO" : "PHOTOS"}</span>
       </div>
-
       {imagePopup}
-
-      <div className="flex-1 min-w-0">
-        <Link href={productHref} className="block font-semibold text-base xl:text-lg leading-tight line-clamp-2 break-words group-hover:text-green-400 transition-colors">
-          {product.name}
-        </Link>
-        <div className="flex flex-wrap items-center gap-1.5 mt-2">
-          {product.colors.slice(0, 4).map((c) => (
-            <div
-              key={c.name}
-              className="w-3.5 h-3.5 rounded-full border border-white/30 cursor-pointer"
-              style={{ background: c.hex }}
-              onMouseEnter={() => setColorHover(c.name)}
-              onMouseLeave={() => setColorHover(null)}
-            />
-          ))}
-          {colorHover && <span className="text-xs ml-1 opacity-60">{colorHover}</span>}
-          <div
-            ref={descRef}
-            data-row-action
-            className="ml-1 w-4 h-4 flex items-center justify-center text-[10px] border border-white/30 rounded-full cursor-pointer opacity-60 hover:opacity-100"
-            onMouseEnter={handleDescEnter}
-            onMouseLeave={handleDescLeave}
-            onClick={handleDescClick}
-          >
-            i
-          </div>
+      <div className="r2r-compact-info">
+        <div>
+          <div className="r2r-compact-title"><Link href={productHref}>{product.name}</Link>
+            <span className={`r2r-compact-change ${move >= 0 ? "is-up" : "is-down"}`} title="Illustrative 24-hour price movement">{move >= 0 ? "+" : ""}{move.toFixed(2)}%</span></div>
+          <div className="r2r-compact-category">{typeLabel}{product.id === "iphone-case" && <small> · iPhone 17/18</small>}</div>
+        </div>
+        <div className="r2r-compact-specs">
+          {sizesLabel && <span className="r2r-compact-pill" title="Available sizes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m8 4 4 2 4-2 5 4-3 5-2-1v8H8v-8l-2 1-3-5z"/></svg>{sizesLabel}</span>}
+          <span className="r2r-compact-pill" title="Illustrative units sold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 8h16l-1 13H5L4 8zm5 0V5a3 3 0 0 1 6 0v3"/><path d="m9 14 2 2 4-4"/></svg>{product.sold} sold</span>
+          <button type="button" ref={descRef} className="r2r-compact-pill r2r-compact-info-button" aria-label={`Info about ${product.name}`} aria-expanded={showDesc}
+            onMouseEnter={handleDescEnter} onMouseLeave={handleDescLeave} onFocus={handleDescEnter} onBlur={handleDescLeave} onClick={handleDescClick}>
+            <span aria-hidden="true">i</span> Info
+          </button>
         </div>
       </div>
-
       {descPopup}
       {burstParticles}
-
-      <div className="flex shrink-0 flex-col items-end gap-2 text-xs tabular-nums">
-        <div className="font-semibold text-green-400 text-base xl:text-lg">${price.toFixed(2)}</div>
-        <div className="opacity-55 text-[11px]">{remaining} left</div>
-        <button
-          ref={buyRef}
-          type="button"
-          aria-label={product.sizes?.length ? `Select size for ${product.name}` : `Buy ${product.name}`}
-          onClick={handleBuy}
-          className="px-3 py-1.5 text-xs rough-border buy-glow transition-all"
-        >
-          {product.sizes?.length ? "Select size" : "Buy"}
-        </button>
-      </div>
+      <button ref={buyRef} type="button" className="r2r-compact-buy" disabled={!remaining}
+        aria-label={hasSizes ? `Select size for ${product.name}` : `Buy ${product.name}`}
+        aria-haspopup={hasSizes ? "dialog" : undefined} aria-expanded={hasSizes ? pickerOpen : undefined} onClick={handleBuy}>
+        <svg aria-hidden="true" className={`r2r-compact-spark ${move >= 0 ? "is-up" : "is-down"}`} viewBox="0 0 198 118" preserveAspectRatio="none" fill="none">
+          <path d="M0 26h198M0 49h198M0 72h198M0 95h198" stroke="#9ab5a2" strokeOpacity=".08" strokeDasharray="2 4"/>
+          <path d={move >= 0 ? "M0 90 14 83 24 89 38 72 50 80 64 58 76 64 88 48 100 60 115 39 128 46 141 28 155 38 169 20 184 28 198 12" : "M0 38 12 28 24 40 38 31 50 49 64 43 76 59 88 52 100 70 115 56 128 74 141 68 155 84 169 73 184 92 198 81"} stroke="currentColor" strokeWidth="1.6" vectorEffect="non-scaling-stroke"/>
+        </svg>
+        <span className="r2r-compact-price"><small>PRICE</small><strong>${price.toFixed(2)}</strong></span>
+        <span className="r2r-compact-stock"><small>STOCK</small><strong>{remaining}/{product.stock}</strong></span>
+        <span className="r2r-compact-buy-bottom"><small>24H · DEMO</small><span className="r2r-compact-buy-label"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M9 0 2 9h5l-1 7 8-10H9z"/></svg>{!remaining ? "SOLD OUT" : added ? "ADDED" : "BUY"}</span></span>
+      </button>
+      {picker}
     </div>
   );
 }
 
-function Column({ title, items, isNew, isHot }: { title: string; items: Product[]; isNew?: boolean; isHot?: boolean }) {
+function Column({ title, items, isNew, isHot, paused, pausedRef, onPause, instance }: {
+  title: string; items: Product[]; isNew?: boolean; isHot?: boolean;
+  paused: boolean; pausedRef: React.RefObject<boolean>; onPause: PauseChange; instance: string;
+}) {
+  const pause = useCallback((reason: string, active: boolean) => onPause(instance + ":" + reason, active), [instance, onPause]);
+  const touchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (touchTimer.current) clearTimeout(touchTimer.current);
+    ["hover", "focus", "touch"].forEach(reason => pause(reason, false));
+  }, [pause]);
+  const releaseTouch = () => {
+    if (touchTimer.current) clearTimeout(touchTimer.current);
+    touchTimer.current = setTimeout(() => pause("touch", false), 450);
+  };
   const [typeFilter, setTypeFilter] = useState("all");
   const [colorFilter, setColorFilter] = useState("all");
   const [minPrice, setMinPrice] = useState("");
@@ -314,7 +391,7 @@ function Column({ title, items, isNew, isHot }: { title: string; items: Product[
   const [showFilters, setShowFilters] = useState(false);
 
   const [newList, setNewList] = useState<Product[]>(items);
-  const newListRef = useRef(items);
+
 
   useEffect(() => {
     if (!isNew) return;
@@ -324,21 +401,20 @@ function Column({ title, items, isNew, isHot }: { title: string; items: Product[
         const next = [...prev];
         const last = next.pop()!;
         next.unshift(last);
-        newListRef.current = next;
+
         return next;
       });
     };
+    let timer: ReturnType<typeof setTimeout>;
     const schedule = () => {
-      const delay = 3000 + Math.random() * 5000;
-      const id = setTimeout(() => {
-        cycle();
+      timer = setTimeout(() => {
+        if (!pausedRef.current) cycle();
         schedule();
-      }, delay);
-      return id;
+      }, 3000 + Math.random() * 5000);
     };
-    const id = schedule();
-    return () => clearTimeout(id);
-  }, [isNew]);
+    schedule();
+    return () => clearTimeout(timer);
+  }, [isNew, pausedRef]);
 
   const [hotList, setHotList] = useState<Product[]>(items);
   const viewsRef = useRef<Record<string, number>>({});
@@ -358,18 +434,17 @@ function Column({ title, items, isNew, isHot }: { title: string; items: Product[
       setHotList(sorted.slice(0, count));
     };
 
-    updateHot();
+    if (!pausedRef.current) updateHot();
+    let timer: ReturnType<typeof setTimeout>;
     const schedule = () => {
-      const delay = 15000 + Math.random() * 45000;
-      const id = setTimeout(() => {
-        updateHot();
+      timer = setTimeout(() => {
+        if (!pausedRef.current) updateHot();
         schedule();
-      }, delay);
-      return id;
+      }, 15000 + Math.random() * 45000);
     };
-    const id = schedule();
-    return () => clearTimeout(id);
-  }, [isHot, items]);
+    schedule();
+    return () => clearTimeout(timer);
+  }, [isHot, items, pausedRef]);
 
   const baseItems = isNew ? newList : isHot ? hotList : items;
 
@@ -385,7 +460,7 @@ function Column({ title, items, isNew, isHot }: { title: string; items: Product[
   return (
     <div className="flex flex-col min-w-[300px] md:min-w-[320px] flex-1 r2r-terminal-column terminal-bg rough-border overflow-hidden relative">
       <div className="flex items-center justify-between px-3 py-2.5 sticky top-0 bg-[#111]/95 backdrop-blur-sm z-10 border-b border-white/5">
-        <h2 className="text-base font-marker text-green-400 tracking-wide">{title}</h2>
+        <h2 className="text-base font-marker text-green-400 tracking-wide">{title} {paused && <small className="r2r-paused-label" role="status">(Paused)</small>}</h2>
         <button
           onClick={() => setShowFilters(!showFilters)}
           className="text-xs px-2.5 py-1 rough-border hover:bg-white/10 transition-colors"
@@ -459,23 +534,39 @@ function Column({ title, items, isNew, isHot }: { title: string; items: Product[
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto bg-black/20">
+      <div className="flex-1 overflow-y-auto bg-black/20 r2r-compact-list"
+        onPointerEnter={(e) => { if (e.pointerType !== "touch") pause("hover", true); }}
+        onPointerLeave={(e) => { if (e.pointerType !== "touch") pause("hover", false); }}
+        onFocusCapture={(e) => pause("focus", (e.target as Element).matches(":focus-visible"))}
+        onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) pause("focus", false); }}
+        onPointerDownCapture={(e) => { if (e.pointerType === "touch") { if (touchTimer.current) clearTimeout(touchTimer.current); pause("touch", true); } }}
+        onPointerUpCapture={releaseTouch} onPointerCancelCapture={releaseTouch}>
         {filtered.length === 0 ? (
           <div className="p-6 text-center text-sm opacity-40">No items match filters</div>
         ) : (
-          filtered.map((p) => <ProductRow key={p.id} product={p} />)
+          filtered.map((p) => <ProductRow key={p.id} product={p} onInteraction={pause} />)
         )}
       </div>
     </div>
   );
 }
 
-export default function ShopPage() {
-  const newCol = products.filter((p) => p.category === "new" || true).slice(0, 6);
-  const hotPool = products;
-  const bestSellers = products.filter((p) => p.category === "best-sellers");
+const newCol = products.slice(0, 6);
+const hotPool = products;
+const bestSellers = products.filter((p) => p.category === "best-sellers");
 
+export default function ShopPage() {
   const [activeTab, setActiveTab] = useState<"new" | "hot" | "best">("new");
+  const [paused, setPaused] = useState(false);
+  const pauseReasons = useRef(new Set<string>());
+  const pausedRef = useRef(false);
+  const onPause = useCallback((reason: string, active: boolean) => {
+    if (active) pauseReasons.current.add(reason);
+    else pauseReasons.current.delete(reason);
+    const next = pauseReasons.current.size > 0;
+    if (pausedRef.current !== next) { pausedRef.current = next; setPaused(next); }
+  }, []);
+  const shared = { paused, pausedRef, onPause };
 
   return (
     <div className="flex flex-col bg-black">
@@ -485,34 +576,34 @@ export default function ShopPage() {
           onClick={() => setActiveTab("new")}
           className={`flex-1 py-3 text-sm font-marker ${activeTab === "new" ? "text-green-400 border-b-2 border-green-400" : "opacity-60"}`}
         >
-          New Collection
+          New Collection {activeTab === "new" && paused && <small className="r2r-paused-label">(Paused)</small>}
         </button>
         <button
           onClick={() => setActiveTab("hot")}
           className={`flex-1 py-3 text-sm font-marker ${activeTab === "hot" ? "text-green-400 border-b-2 border-green-400" : "opacity-60"}`}
         >
-          Hot Items
+          Hot Items {activeTab === "hot" && paused && <small className="r2r-paused-label">(Paused)</small>}
         </button>
         <button
           onClick={() => setActiveTab("best")}
           className={`flex-1 py-3 text-sm font-marker ${activeTab === "best" ? "text-green-400 border-b-2 border-green-400" : "opacity-60"}`}
         >
-          Best Sellers
+          Best Sellers {activeTab === "best" && paused && <small className="r2r-paused-label">(Paused)</small>}
         </button>
       </div>
 
       {/* Desktop: side by side */}
       <div className="hidden md:flex flex-1 gap-4 p-4 overflow-x-auto w-full max-w-[1800px] mx-auto">
-        <Column title="New Collection" items={newCol} isNew />
-        <Column title="Hot Items" items={hotPool} isHot />
-        <Column title="Best Sellers" items={bestSellers} />
+        <Column title="New Collection" items={newCol} isNew instance="desktop-new" {...shared} />
+        <Column title="Hot Items" items={hotPool} isHot instance="desktop-hot" {...shared} />
+        <Column title="Best Sellers" items={bestSellers} instance="desktop-best" {...shared} />
       </div>
 
       {/* Mobile: single column based on tab */}
       <div className="md:hidden flex-1 p-3">
-        {activeTab === "new" && <Column title="New Collection" items={newCol} isNew />}
-        {activeTab === "hot" && <Column title="Hot Items" items={hotPool} isHot />}
-        {activeTab === "best" && <Column title="Best Sellers" items={bestSellers} />}
+        {activeTab === "new" && <Column title="New Collection" items={newCol} isNew instance="mobile-new" {...shared} />}
+        {activeTab === "hot" && <Column title="Hot Items" items={hotPool} isHot instance="mobile-hot" {...shared} />}
+        {activeTab === "best" && <Column title="Best Sellers" items={bestSellers} instance="mobile-best" {...shared} />}
       </div>
     </div>
   );
