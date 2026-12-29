@@ -31,6 +31,28 @@ function htmlText(s:string) {
   return clean(s.replace(/<\s*br\s*\/?\s*>/gi,"\n").replace(/<\/(?:p|div|li|tr|h[1-6])>/gi,"\n").replace(/<\/(?:td|th)>/gi," | ").replace(/<[^>]*>/g,"")).trim();
 }
 function imageOK(url:string) { return /^https:\/\/cdn\.shopify\.com\//.test(url); }
+// Exact variant image association takes precedence. Match other mockups against
+// the colour name in Shopify/Printful filenames or alt text (longest name first).
+function colourKey(s:string) { return s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""); }
+function colourForImage(image:{url:string;altText?:string|null},variants:CommerceVariant[],colors:{name:string}[]) {
+  if(colors.length<2)return undefined;
+  const exact=variants.find(v=>v.image===image.url);
+  if(exact)return exact.color;
+  const file=colourKey(new URL(image.url).pathname.split("/").pop()||"");
+  const alt=colourKey(image.altText||"");
+  return [...colors].sort((a,b)=>b.name.length-a.name.length).find(c=>{
+    const k=colourKey(c.name);
+    return ("-"+file+"-").includes("-"+k+"-")||("-"+alt+"-").includes("-"+k+"-");
+  })?.name;
+}
+export function imagesForColour(product:Product,colour:string):ProductImage[] {
+  if(product.colors.length<2)return product.images;
+  const images=product.images.filter(i=>i.color===colour);
+  // Never show a different colour's mockup if the selected variant lacks its own.
+  if(images.length)return images;
+  const variant=product.variants.find(v=>v.color===colour&&v.image);
+  return variant?.image?[{src:variant.image,label:colour,color:colour}]:[{src:"/logo.svg",label:"Image coming soon",color:colour}];
+}
 export function normalizeCatalogue(source: SourceProduct[]): Product[] {
   return source.flatMap(p => {
     const config = known[p.handle] ?? {id:p.handle,type:"accessory" as const,category:"new" as const};
@@ -47,8 +69,8 @@ export function normalizeCatalogue(source: SourceProduct[]): Product[] {
     const basePrice = Math.min(...variants.map(v=>v.price));
     const variantImages = new Set(allowed.flatMap(v=>v.image?[v.image.url]:[]));
     const imported = p.images.filter(i=>imageOK(i.url) && (config.id !== "iphone-case" || variantImages.has(i.url)))
-      .map((i,index)=>({src:i.url,label:i.altText||"Product view "+(index+1)}));
-    const images = imported.filter((i,index,list)=>list.findIndex(j=>j.src===i.src)===index);
+      .map((i,index)=>({src:i.url,label:i.altText||"Product view "+(index+1),color:colourForImage(i,variants,colors)}));
+    const images: ProductImage[] = imported.filter((i,index,list)=>list.findIndex(j=>j.src===i.src)===index);
     if (!images.length) images.push({src:"/logo.svg",label:"Product image coming soon"});
     // Render merchant-provided text rather than arbitrary HTML. Retain specs and care notes.
     const full = htmlText(p.descriptionHtml || p.description);

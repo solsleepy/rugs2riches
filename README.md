@@ -75,3 +75,9 @@ Store domain: `mvwh73-tj.myshopify.com`. Keep the online store lock in place unt
 The catalogue revalidates every 60 seconds and checkout reads fresh product variants, verifies all cart lines and quantities, and hands off to Shopify's hosted checkout. GBP prices are sourced from Shopify. The local interactive candlesticks are clearly marked illustrative and never affect product or checkout pricing. Paid-order/leaderboard history is not yet integrated.
 
 Tests: existing `node --test tests/*.test.mjs`, plus `node --import tsx --test tests/shopify-commerce.test.ts` with the tsx loader installed.
+
+### Production catalogue preview
+
+Both public projects use a separate Shopify Headless storefront public token saved as a server-only Vercel secret in Production. The protected testing branch has its own token. Shopify is the catalogue source of truth: the Storefront API data revalidates every 60 seconds; image and variant changes appear on subsequent page requests without a code deployment. The committed snapshot is only a fallback if Shopify is unreachable.
+
+Production checkout is independently gated and fails closed unless the owner explicitly enables `R2R_ENABLE_PUBLIC_CHECKOUT=1` on the production deployment. The public site can browse the live catalogue and build a local basket, but cannot create a Shopify cart while checkout is disabled. The optional active-browser counters remain disabled on public production until privacy and abuse controls are ready; protected preview counters continue working.

@@ -26,8 +26,11 @@ const query=`query R2RCatalogue($after:String) @inContext(country:GB) {
     variants(first:100){nodes{id title selectedOptions{name value} price{amount currencyCode} availableForSale image{url}} pageInfo{hasNextPage endCursor}}
   } pageInfo{hasNextPage endCursor} }
 }`;
-export type Catalogue={products:Product[];live:boolean};
+export type Catalogue={products:Product[];live:boolean;checkoutEnabled:boolean};
+export function publicCheckoutAllowed(){return process.env.VERCEL_ENV!=="production" || process.env.R2R_ENABLE_PUBLIC_CHECKOUT==="1";}
 export async function getCatalogue(fresh=false):Promise<Catalogue> {
+  // Production browsing uses the live catalogue while order checkout remains independently gated.
+  const checkoutEnabled=publicCheckoutAllowed();
   try {
     let cursor:string|null=null; const rows:SourceProduct[]=[];
     for(let page=0;page<20;page++) {
@@ -36,13 +39,13 @@ export async function getCatalogue(fresh=false):Promise<Catalogue> {
         if(p.variants.pageInfo.hasNextPage||p.images.pageInfo.hasNextPage) throw new Error("Catalogue pagination exceeds supported limit");
         rows.push({...p,images:p.images.nodes,variants:p.variants.nodes});
       }
-      if(!data.products.pageInfo.hasNextPage) return {products:normalizeCatalogue(rows),live:true};
+      if(!data.products.pageInfo.hasNextPage) return {products:normalizeCatalogue(rows),live:true,checkoutEnabled};
       cursor=data.products.pageInfo.endCursor;
     }
     throw new Error("Catalogue too large");
   } catch {
-    // Locked store: show imported snapshot only in protected preview, never take demo payments.
-    return {products,live:false};
+    // If Shopify is not reachable, show the imported catalogue but never take demo payments.
+    return {products,live:false,checkoutEnabled:false};
   }
 }
 export function checkoutLines(items:BasketItem[], catalogue:Product[]) {
@@ -61,8 +64,9 @@ export function checkoutLines(items:BasketItem[], catalogue:Product[]) {
 }
 type CartPayload={cartCreate:{cart:{checkoutUrl:string;totalQuantity:number;lines:{nodes:{quantity:number;merchandise:{id:string}}[]};cost:{subtotalAmount:{amount:string;currencyCode:string}}}|null;userErrors:{message:string}[];warnings:{message:string}[]}};
 export async function createCheckout(items:BasketItem[],buyerIp?:string) {
+  if(!publicCheckoutAllowed()) throw new Error("Public checkout is not open yet. Your basket is preserved.");
   const catalogue=await getCatalogue(true);
-  if(!catalogue.live) throw new Error("Shopify checkout is not open yet. Your basket is preserved.");
+  if(!catalogue.checkoutEnabled) throw new Error("Shopify checkout is not open yet. Your basket is preserved.");
   const lines=checkoutLines(items,catalogue.products);
   const data=await shopify<CartPayload>(`mutation R2RCheckout($input:CartInput!) @inContext(country:GB) {cartCreate(input:$input){cart{checkoutUrl totalQuantity lines(first:100){nodes{quantity merchandise{... on ProductVariant{id}}}} cost{subtotalAmount{amount currencyCode}}} userErrors{message} warnings{message}}}`,
     {input:{lines,buyerIdentity:{countryCode:"GB"}}},"checkout",buyerIp);

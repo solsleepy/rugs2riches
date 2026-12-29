@@ -37,7 +37,7 @@ function safeSocialUrl(url?: string) {
 export function SiteFooter() {
   const presence = usePresence();
   const isLive = presence.status === "live";
-  const statusText = isLive ? "Active anonymous browser sessions in the last 90 seconds" : presence.status === "unconfigured" ? "Live count not connected yet" : presence.status === "loading" ? "Connecting to visitor count" : "Live visitor count temporarily unavailable";
+  const statusText = isLive ? "Active anonymous browser sessions in the last 90 seconds" : presence.status === "unconfigured" ? "Live count available in private preview only" : presence.status === "loading" ? "Connecting to visitor count" : "Live visitor count temporarily unavailable";
 
   return (
     <footer className="r2r-status-footer" aria-label="Brand socials and site status">

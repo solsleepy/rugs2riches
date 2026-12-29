@@ -8,12 +8,12 @@
     "productType": "SUBLIMATION",
     "images": [
       {
-        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/mouse-pad-white-front-6b33de5c72a71.jpg?v=1798561392",
-        "altText": "Black rectangular mouse pad featuring a green financial chart with the text RUGS TO RICHES"
+        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/mouse-pad-white-front-6b341023632de.png?v=1798574127",
+        "altText": "Product mockup"
       },
       {
-        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/mouse-pad-white-front-6b33de5c73c49.jpg?v=1798561391",
-        "altText": "The same mouse pad with a white computer mouse resting on the right side"
+        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/mouse-pad-white-front-6b34102363db1.png?v=1798574127",
+        "altText": "Product mockup"
       }
     ],
     "variants": [
@@ -32,7 +32,7 @@
         },
         "availableForSale": true,
         "image": {
-          "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/mouse-pad-white-front-6b33de5c72a71.jpg?v=1798561392"
+          "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/mouse-pad-white-front-6b341023632de.png?v=1798574127"
         }
       }
     ]
@@ -142,52 +142,36 @@
     "productType": "EMBROIDERY",
     "images": [
       {
-        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-black-front-6b33e7e277c33.jpg?v=1798563834",
-        "altText": "Black distressed baseball cap with an embroidered diamond hands fist graphic on the front."
+        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-black-front-6b340f86c16bf.png?v=1798573972",
+        "altText": "Product mockup"
       },
       {
-        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-charcoal-grey-front-6b33e7e278544.jpg?v=1798563835",
-        "altText": "Charcoal grey distressed baseball cap with an embroidered diamond hands fist graphic on the front."
+        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-black-back-6b340f86c2427.png?v=1798573972",
+        "altText": "Product mockup"
       },
       {
-        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-black-back-6b33e7e278fea.jpg?v=1798563834",
-        "altText": "Back view of the black cap showing embroidered red and green candlestick R2R logo."
+        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-black-left-front-6b340f86c2504.png?v=1798573972",
+        "altText": "Product mockup"
       },
       {
-        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-charcoal-grey-back-6b33e7e279074.jpg?v=1798563835",
-        "altText": "Back view of the charcoal grey cap showing embroidered red and green candlestick R2R logo."
+        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-black-right-front-6b340f86c25b6.png?v=1798573972",
+        "altText": "Product mockup"
       },
       {
-        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-black-right-front-6b33e7e279a71.jpg?v=1798563834",
-        "altText": "Angled front view of the black distressed cap displaying the embroidered fist design."
+        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-charcoal-grey-front-6b340f86c26da.png?v=1798573972",
+        "altText": "Product mockup"
       },
       {
-        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-charcoal-grey-right-front-6b33e7e279ac8.jpg?v=1798563834",
-        "altText": "Angled front view of the charcoal grey distressed cap displaying the embroidered fist design."
+        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-charcoal-grey-back-6b340f86c280c.png?v=1798573972",
+        "altText": "Product mockup"
       },
       {
-        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-black-left-front-6b33e7e27a4b2.jpg?v=1798563835",
-        "altText": "Side view of the black cap featuring blue embroidered text reading diamond hands."
+        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-charcoal-grey-left-front-6b340f86c28d3.png?v=1798573973",
+        "altText": "Product mockup"
       },
       {
-        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-charcoal-grey-left-front-6b33e7e27a4fb.jpg?v=1798563834",
-        "altText": "Side view of the charcoal grey cap featuring blue embroidered text reading diamond hands."
-      },
-      {
-        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-black-left-side-6b33e7e27ae83.jpg?v=1798563834",
-        "altText": "Black distressed baseball hat with Diamond Hands text embroidered on the side."
-      },
-      {
-        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-charcoal-grey-left-side-6b33e7e27aed9.jpg?v=1798563834",
-        "altText": "Charcoal grey distressed baseball hat with Diamond Hands text embroidered on the side."
-      },
-      {
-        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-black-right-side-6b33e7e27baf9.jpg?v=1798563834",
-        "altText": "Black distressed baseball hat viewed from the opposite side showing embroidered details."
-      },
-      {
-        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-charcoal-grey-right-side-6b33e7e27bb9d.jpg?v=1798563834",
-        "altText": "Charcoal grey distressed baseball hat viewed from the opposite side showing embroidered details."
+        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-charcoal-grey-right-front-6b340f86c29ab.png?v=1798573972",
+        "altText": "Product mockup"
       }
     ],
     "variants": [
@@ -206,7 +190,7 @@
         },
         "availableForSale": true,
         "image": {
-          "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-black-front-6b33e7e277c33.jpg?v=1798563834"
+          "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-black-front-6b340f86c16bf.png?v=1798573972"
         }
       },
       {
@@ -224,7 +208,7 @@
         },
         "availableForSale": true,
         "image": {
-          "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-charcoal-grey-front-6b33e7e278544.jpg?v=1798563835"
+          "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/distressed-dad-hat-charcoal-grey-front-6b340f86c26da.png?v=1798573972"
         }
       }
     ]
@@ -414,16 +398,20 @@
     "productType": "T-SHIRT",
     "images": [
       {
-        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/unisex-organic-oversized-high-neck-blaster-2.0-t-shirt-black-front-6b33ea3a51247.jpg?v=1798564425",
-        "altText": "Black oversized t-shirt with a trading chart graphic on the chest reading RUGS 2 RICHES in white, green, and red"
+        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/unisex-organic-oversized-high-neck-blaster-2.0-t-shirt-black-front-6b340f2a1102a.png?v=1798573877",
+        "altText": "Product mockup"
       },
       {
-        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/unisex-organic-oversized-high-neck-blaster-2.0-t-shirt-black-back-6b33ea3a5397a.jpg?v=1798564425",
-        "altText": "Back view of the solid black oversized t-shirt showing a plain unprinted fabric"
+        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/unisex-organic-oversized-high-neck-blaster-2.0-t-shirt-black-back-6b340f2a123d8.png?v=1798573877",
+        "altText": "Product mockup"
       },
       {
-        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/unisex-organic-oversized-high-neck-blaster-2.0-t-shirt-black-front-6b33ea3a52e89.jpg?v=1798564425",
-        "altText": "Folded black oversized t-shirt with a partial view of the trading chart graphic on the front"
+        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/unisex-organic-oversized-high-neck-blaster-2.0-t-shirt-black-right-6b340f2a12d51.png?v=1798573877",
+        "altText": "Product mockup"
+      },
+      {
+        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/unisex-organic-oversized-high-neck-blaster-2.0-t-shirt-black-left-6b340f2a1364f.png?v=1798573877",
+        "altText": "Product mockup"
       }
     ],
     "variants": [
@@ -442,7 +430,7 @@
         },
         "availableForSale": true,
         "image": {
-          "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/unisex-organic-oversized-high-neck-blaster-2.0-t-shirt-black-front-6b33ea3a51247.jpg?v=1798564425"
+          "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/unisex-organic-oversized-high-neck-blaster-2.0-t-shirt-black-front-6b340f2a1102a.png?v=1798573877"
         }
       },
       {
@@ -460,7 +448,7 @@
         },
         "availableForSale": true,
         "image": {
-          "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/unisex-organic-oversized-high-neck-blaster-2.0-t-shirt-black-front-6b33ea3a51247.jpg?v=1798564425"
+          "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/unisex-organic-oversized-high-neck-blaster-2.0-t-shirt-black-front-6b340f2a1102a.png?v=1798573877"
         }
       },
       {
@@ -478,7 +466,7 @@
         },
         "availableForSale": true,
         "image": {
-          "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/unisex-organic-oversized-high-neck-blaster-2.0-t-shirt-black-front-6b33ea3a51247.jpg?v=1798564425"
+          "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/unisex-organic-oversized-high-neck-blaster-2.0-t-shirt-black-front-6b340f2a1102a.png?v=1798573877"
         }
       },
       {
@@ -496,7 +484,7 @@
         },
         "availableForSale": true,
         "image": {
-          "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/unisex-organic-oversized-high-neck-blaster-2.0-t-shirt-black-front-6b33ea3a51247.jpg?v=1798564425"
+          "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/unisex-organic-oversized-high-neck-blaster-2.0-t-shirt-black-front-6b340f2a1102a.png?v=1798573877"
         }
       },
       {
@@ -514,7 +502,7 @@
         },
         "availableForSale": true,
         "image": {
-          "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/unisex-organic-oversized-high-neck-blaster-2.0-t-shirt-black-front-6b33ea3a51247.jpg?v=1798564425"
+          "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/unisex-organic-oversized-high-neck-blaster-2.0-t-shirt-black-front-6b340f2a1102a.png?v=1798573877"
         }
       }
     ]
@@ -848,12 +836,16 @@
     "productType": "MUG",
     "images": [
       {
-        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/black-glossy-mug-black-11-oz-front-6b33ee3a24c40.jpg?v=1798565445",
-        "altText": "Glossy black mug featuring a green trading chart and the white text RUGS 2 RICHES."
+        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/black-glossy-mug-black-11-oz-handle-on-right-6b340c180470c.png?v=1798573090",
+        "altText": "Product mockup"
       },
       {
-        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/black-glossy-mug-black-11-oz-handle-on-left-6b33ee3a26269.jpg?v=1798565445",
-        "altText": "Side view of the glossy black mug showing the handle and the edge of the trading chart graphic."
+        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/black-glossy-mug-black-11-oz-front-6b340c1805067.png?v=1798573090",
+        "altText": "Product mockup"
+      },
+      {
+        "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/black-glossy-mug-black-11-oz-handle-on-left-6b340c180501d.png?v=1798573090",
+        "altText": "Product mockup"
       }
     ],
     "variants": [
@@ -872,24 +864,8 @@
         },
         "availableForSale": true,
         "image": {
-          "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/black-glossy-mug-black-11-oz-front-6b33ee3a24c40.jpg?v=1798565445"
+          "url": "https://cdn.shopify.com/s/files/1/1042/5896/1792/files/black-glossy-mug-black-11-oz-handle-on-left-6b340c180501d.png?v=1798573090"
         }
-      },
-      {
-        "id": "gid://shopify/ProductVariant/61070865564032",
-        "title": "15 oz",
-        "selectedOptions": [
-          {
-            "name": "Size",
-            "value": "15 oz"
-          }
-        ],
-        "price": {
-          "amount": "12.00",
-          "currencyCode": "GBP"
-        },
-        "availableForSale": true,
-        "image": null
       }
     ]
   }

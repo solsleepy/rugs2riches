@@ -9,6 +9,7 @@ function reply(status: "live" | "unconfigured" | "unavailable", data: ReturnType
 }
 
 export async function POST(request: Request) {
+  if(process.env.VERCEL_ENV==="production") return reply("unconfigured");
   const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
   if (!url || !token) return reply("unconfigured");

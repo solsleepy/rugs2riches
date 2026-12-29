@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { products, findVariant, getCurrentPrice } from "../src/lib/products";
+import { products, findVariant, getCurrentPrice, imagesForColour } from "../src/lib/products";
 import { checkoutLines, createCheckout, getCatalogue } from "../src/lib/commerce";
 import snapshot from "../src/lib/shopify-catalog-snapshot.json";
 
 test("catalogue uses seven Shopify products, current variants and mockups",()=>{
   assert.equal(products.length,7);
   assert.equal(products.find(p=>p.id==="mouse-pad")?.basePrice,12);
-  assert.equal(products.find(p=>p.id==="black-glossy-mug")?.sizes?.length,2);
+  assert.equal(products.find(p=>p.id==="black-glossy-mug")?.sizes?.length,1);
   assert.equal(products.find(p=>p.id==="coin-toy"),undefined);
   assert.equal(products.find(p=>p.id==="iphone-case")?.variants.length,6);
   const tee=products.find(p=>p.id==="r2r-tee")!;
@@ -18,7 +18,7 @@ test("catalogue uses seven Shopify products, current variants and mockups",()=>{
 });
 test("exact variant IDs and quantities, rejects unavailable and older iPhone options",()=>{
   const tee={productId:"r2r-tee",color:"Default",size:"2XL",quantity:2};
-  const mug={productId:"black-glossy-mug",color:"Default",size:"15 oz",quantity:1};
+  const mug={productId:"black-glossy-mug",color:"Default",size:"11 oz",quantity:1};
   assert.deepEqual(checkoutLines([tee,mug],products),[
     {merchandiseId:findVariant(products.find(p=>p.id===tee.productId)!,tee)?.id,quantity:2},
     {merchandiseId:findVariant(products.find(p=>p.id===mug.productId)!,mug)?.id,quantity:1}
@@ -45,11 +45,54 @@ test("live storefront refresh + cart handoff with exact variants; rejects change
     return Response.json({data:{cartCreate:{cart:{checkoutUrl:"https://mvwh73-tj.myshopify.com/checkouts/test",totalQuantity:3,lines:{nodes:lines.map((l:{merchandiseId:string;quantity:number},i:number)=>({merchandise:{id:l.merchandiseId},quantity:changed&&i===0?1:l.quantity}))},cost:{subtotalAmount:{amount:"55.00",currencyCode:"GBP"}}},userErrors:[],warnings:[]}}});
   };
   try{
-    const items=[{productId:"r2r-tee",color:"Default",size:"2XL",quantity:2},{productId:"black-glossy-mug",color:"Default",size:"15 oz",quantity:1}];
+    const items=[{productId:"r2r-tee",color:"Default",size:"2XL",quantity:2},{productId:"black-glossy-mug",color:"Default",size:"11 oz",quantity:1}];
     const result=await createCheckout(items);
     assert.match(result.checkoutUrl,/checkouts\/test/);
     changed=true;
     await assert.rejects(()=>createCheckout(items),/changed an item/);
     assert.equal(cartCalls,2);
+  }finally{global.fetch=original}
+});
+
+test("colour galleries use only the active colour, including variant-specific primary images",()=>{
+  for(const id of ["rug-hat","diamond-hat"]){
+    const cap=products.find(p=>p.id===id)!;
+    for(const color of ["Black","Charcoal Grey"]) {
+      const images=imagesForColour(cap,color);
+      assert.equal(images.length,id==="rug-hat"?6:4);
+      assert.ok(images.every(i=>i.color===color));
+      assert.ok(images.some(i=>i.src===cap.variants.find(v=>v.color===color)?.image));
+      assert.ok(!images.some(i=>i.color!==color));
+    }
+  }
+  const hoodie=products.find(p=>p.id==="r2r-hoodie")!;
+  assert.equal(hoodie.colors.length,1);
+  assert.equal(imagesForColour(hoodie,"Default").length,5);
+});
+test("production public preview cannot create checkout even when Storefront API exists",async()=>{
+  const prev=process.env.VERCEL_ENV, old=process.env.R2R_ENABLE_PUBLIC_CHECKOUT, original=global.fetch;
+  process.env.VERCEL_ENV="production";delete process.env.R2R_ENABLE_PUBLIC_CHECKOUT;
+  let calls=0;global.fetch=async()=>{calls++;return Response.json({data:{products:{nodes:snapshot.map(p=>({...p,images:{nodes:p.images,pageInfo:{hasNextPage:false}},variants:{nodes:p.variants,pageInfo:{hasNextPage:false}}})),pageInfo:{hasNextPage:false}}}})};
+  try{
+    const catalogue=await getCatalogue();
+    assert.equal(catalogue.live,true);
+    assert.equal(catalogue.checkoutEnabled,false);
+    assert.equal(catalogue.products.length,7);
+    await assert.rejects(()=>createCheckout([{productId:"mouse-pad",color:"Default",size:null,quantity:1}]),/not open/);
+    assert.equal(calls,1);
+  }finally{if(prev===undefined)delete process.env.VERCEL_ENV;else process.env.VERCEL_ENV=prev;if(old===undefined)delete process.env.R2R_ENABLE_PUBLIC_CHECKOUT;else process.env.R2R_ENABLE_PUBLIC_CHECKOUT=old;global.fetch=original;}
+});
+
+test("a changed Shopify image is automatically used on the next catalogue fetch",async()=>{
+  const original=global.fetch;
+  const nextImage="https://cdn.shopify.com/s/files/1/1042/5896/1792/files/mouse-pad-new.png?v=1";
+  global.fetch=async(_url,options)=>{
+    assert.equal((options as {next?:{revalidate:number}}).next?.revalidate,60);
+    const nodes=snapshot.map(p=>({...p,images:{nodes:p.handle==="mouse-pad"?[{url:nextImage,altText:"New mouse pad mockup"}]:p.images,pageInfo:{hasNextPage:false}},variants:{nodes:p.variants,pageInfo:{hasNextPage:false}}}));
+    return Response.json({data:{products:{nodes,pageInfo:{hasNextPage:false}}}});
+  };
+  try{
+    const catalogue=await getCatalogue();
+    assert.equal(catalogue.products.find(p=>p.id==="mouse-pad")?.image,nextImage);
   }finally{global.fetch=original}
 });

@@ -567,7 +567,7 @@ function Column({ title, items, isNew, isHot, paused, pausedRef, onPause, instan
 
 
 export default function ShopPage() {
-  const {products,live} = useCatalogue();
+  const {products,live,checkoutEnabled} = useCatalogue();
   const newCol = useMemo(()=>products, [products]);
   const hotPool = products;
   const bestSellers = useMemo(()=>products.filter(p=>p.category==="best-sellers"),[products]);
@@ -585,7 +585,7 @@ export default function ShopPage() {
 
   return (
     <div className="flex flex-col r2r-terminal-workspace">
-      {!live && <div className="text-xs text-zinc-400 px-4 py-2 border-b border-white/10">PRIVATE PREVIEW · Shopify catalogue snapshot · checkout closed</div>}
+      {!checkoutEnabled && <div className="text-xs text-zinc-400 px-4 py-2 border-b border-white/10">{live?"LIVE CATALOGUE":"CATALOGUE PREVIEW"} · Checkout closed</div>}
       {/* Mobile tabs */}
       <div className="md:hidden flex border-b border-white/10">
         <button

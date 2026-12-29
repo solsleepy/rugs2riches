@@ -32,7 +32,7 @@ export default async function RootLayout({
         <CatalogueProvider {...catalogue}>
         <BasketProvider>
           <WatchlistProvider>
-            <PresenceProvider>
+            <PresenceProvider enabled={process.env.VERCEL_ENV!=="production"}>
               <SiteHeader />
               {children}
               <SiteFooter />

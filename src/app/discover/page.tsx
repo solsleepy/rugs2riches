@@ -29,7 +29,7 @@ function ListingRow({ product, rank }: { product: Product; rank: number }) {
       </div>
       <div className="discover-name">
         <strong>{product.name}</strong>
-        <span>{product.type.toUpperCase()} <i>·</i> {product.category.replace("-", " ").toUpperCase()}</span>
+        <span>{product.type.toUpperCase()} <i>·</i> {product.category==="best-sellers"?"FEATURED":product.category.replace("-", " ").toUpperCase()}</span>
       </div>
       <div className="discover-stat discover-price">
         <span>LAST PRICE</span>
@@ -55,7 +55,7 @@ function ListingRow({ product, rank }: { product: Product; rank: number }) {
 import { useCatalogue } from "@/components/CatalogueProvider";
 
 export default function DiscoverPage() {
-  const {products,live}=useCatalogue();
+  const {products,live,checkoutEnabled}=useCatalogue();
   const [sort, setSort] = useState<SortKey>("popular");
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
@@ -83,7 +83,7 @@ export default function DiscoverPage() {
           <h1>DISCOVER<span>.</span></h1>
           <p>Every listing. Every move. Find your next position.</p>
         </div>
-        <div className="discover-market-status"><i className="status-dot" /><span>{live ? "MARKET OPEN" : "PRIVATE PREVIEW · IMPORTED CATALOGUE"}</span><small>CATALOGUE / {String(products.length).padStart(2, "0")} LISTINGS</small></div>
+        <div className="discover-market-status"><i className="status-dot" /><span>{live ? (checkoutEnabled ? "MARKET OPEN" : "LIVE CATALOGUE · CHECKOUT CLOSED") : "CATALOGUE PREVIEW · CHECKOUT CLOSED"}</span><small>CATALOGUE / {String(products.length).padStart(2, "0")} LISTINGS</small></div>
       </section>
 
       <section className="discover-controls">

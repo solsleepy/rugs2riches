@@ -72,7 +72,7 @@ export default async function Home() {
                 <span className="product-arrow">↗</span>
                 <Image src={product.image} alt={product.name} fill sizes="(max-width: 700px) 90vw, 30vw" className="product-image" />
               </div>
-              <div className="product-meta"><span>{product.type.toUpperCase()} / {product.category.replace("-", " ").toUpperCase()}</span><PriceTag value={getCurrentPrice(product)} /></div>
+              <div className="product-meta"><span>{product.type.toUpperCase()} / {product.category==="best-sellers"?"FEATURED":product.category.replace("-", " ").toUpperCase()}</span><PriceTag value={getCurrentPrice(product)} /></div>
               <h3>{product.name}</h3>
               <p>{product.description}</p>
             </Link>

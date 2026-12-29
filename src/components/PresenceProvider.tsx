@@ -20,10 +20,10 @@ function anonymousSessionId() {
   return id;
 }
 
-export function PresenceProvider({ children }: { children: ReactNode }) {
+export function PresenceProvider({ children, enabled = true }: { children: ReactNode; enabled?:boolean }) {
   const {getProduct,products} = useCatalogue();
   const [id, setId] = useState<string | null>(null);
-  const [presence, setPresence] = useState<Presence>({ status: "loading", count: null, interests: null });
+  const [presence, setPresence] = useState<Presence>({ status: enabled?"loading":"unconfigured", count: null, interests: null });
   const pathname = usePathname();
   const { ids, ready } = useWatchlist();
   const { items } = useBasket();
@@ -37,12 +37,13 @@ export function PresenceProvider({ children }: { children: ReactNode }) {
   }), [id, viewing, ids, items]);
 
   useEffect(() => {
+    if(!enabled)return;
     try { setId(anonymousSessionId()); }
     catch { setPresence({ status: "unavailable", count: null, interests: null }); }
-  }, []);
+  }, [enabled]);
 
   useEffect(() => {
-    if (!id || !ready) return;
+    if (!enabled || !id || !ready) return;
     let cancelled = false;
     let configured = true;
     let busy = false;
@@ -86,7 +87,7 @@ export function PresenceProvider({ children }: { children: ReactNode }) {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", heartbeat);
     };
-  }, [id, ready, body]);
+  }, [enabled,id, ready, body]);
 
   return <PresenceContext.Provider value={presence}>{children}</PresenceContext.Provider>;
 }

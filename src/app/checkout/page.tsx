@@ -9,7 +9,7 @@ import { getCurrentPrice, findVariant } from "@/lib/products";
 
 export default function CheckoutPage() {
   const {items}=useBasket();
-  const {getProduct,live}=useCatalogue();
+  const {getProduct,checkoutEnabled}=useCatalogue();
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const rows=items.flatMap(item=>{
@@ -20,7 +20,7 @@ export default function CheckoutPage() {
   const total=rows.reduce((sum,row)=>sum+row.total,0);
   const valid=rows.length===items.length&&rows.every(({product,item})=>findVariant(product,item)?.available);
   async function checkout(){
-    if(busy||!valid||!live)return;
+    if(busy||!valid||!checkoutEnabled)return;
     setBusy(true);setError("");
     try {
       const response=await fetch("/api/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items})});
@@ -49,8 +49,8 @@ export default function CheckoutPage() {
           <h2 className="mb-5 text-base font-bold">Order summary</h2>
           <div className="flex justify-between text-sm text-zinc-400"><span>Items ({units})</span><span>£{total.toFixed(2)}</span></div>
           <div className="mt-5 flex justify-between border-t border-white/10 pt-4 font-bold"><span>Item total</span><b className="font-mono text-green-400">£{total.toFixed(2)}</b></div>
-          <button type="button" disabled={!live||busy||!valid} className="mt-6 w-full rounded bg-[#00ff88] px-3 py-3 text-sm font-bold text-[#07130c] hover:bg-[#8bffc8] disabled:opacity-40" onClick={checkout}>{busy?"Connecting…":"Continue to Shopify checkout"}</button>
-          {!live&&<p role="status" className="mt-3 text-xs text-amber-300">Private preview: Shopify checkout is not open yet. No payment or order will be placed.</p>}
+          <button type="button" disabled={!checkoutEnabled||busy||!valid} className="mt-6 w-full rounded bg-[#00ff88] px-3 py-3 text-sm font-bold text-[#07130c] hover:bg-[#8bffc8] disabled:opacity-40" onClick={checkout}>{busy?"Connecting…":"Continue to Shopify checkout"}</button>
+          {!checkoutEnabled&&<p role="status" className="mt-3 text-xs text-amber-300">Catalogue preview: Shopify checkout is not open yet. No payment or order will be placed.</p>}
           {!valid&&<p role="alert" className="mt-3 text-xs text-red-400">An item is unavailable. Update your basket.</p>}
           {error&&<p role="alert" className="mt-3 text-sm text-red-400">{error}</p>}
           <p className="mt-3 text-xs leading-relaxed text-zinc-400">Shopify confirms availability, final price, shipping, taxes and payment. No order is placed until you complete Shopify checkout.</p>

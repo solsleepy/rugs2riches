@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { findVariant, getCurrentPrice } from "@/lib/products";
+import { findVariant, getCurrentPrice, imagesForColour } from "@/lib/products";
 import { useBasket } from "@/components/BasketProvider";
 import { isValidBasketSize, matchesBasketVariant } from "@/lib/basket";
 import { StarButton } from "@/components/MarketShell";
@@ -296,11 +296,11 @@ export default function ProductPage() {
     <div className={`mx-auto min-h-screen max-w-[1700px] p-4 md:p-8 ${shaking ? "shake" : ""}`}>
       <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(230px,1fr)_minmax(0,3fr)]">
         <div className="grid min-w-0 items-start gap-4 sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)] sm:gap-6 xl:block">
-          <ProductGallery key={product.id} productName={product.name} images={product.images} selectedImage={chosen?.image} showViewSelector={product.id === "iphone-case"} />
+          <ProductGallery key={product.id+":"+selectedColor} productName={product.name} images={imagesForColour(product,selectedColor)} selectedImage={chosen?.image} showViewSelector={product.id === "iphone-case"} />
           <div className="min-w-0 xl:mt-4">
             <p className="mt-2 opacity-80">{product.description}</p>
             <details className="mt-3 rounded border border-white/15 p-3 text-sm"><summary className="cursor-pointer font-bold">Product details & size guide</summary><p className="whitespace-pre-wrap mt-3 text-zinc-300">{product.details}</p></details>
-            {product.colors.some(c=>c.name!=="Default") && <div className="mt-4"><p className="text-sm opacity-70 mb-1">Colour · {selectedColor}</p><div className="flex gap-2">
+            {product.colors.some(c=>c.name!=="Default") && <div className="mt-4"><p className="text-sm opacity-70 mb-1">Colour · {selectedColor}</p><div className="flex flex-wrap gap-2">
               {product.colors.map((c) => (
                 <button
                   key={c.name}
@@ -308,9 +308,8 @@ export default function ProductPage() {
                   aria-label={c.name}
                   aria-pressed={selectedColor === c.name}
                   onClick={() => {setSelectedColor(c.name);setSelectedSize(null);}}
-                  className={`w-8 h-8 rounded-full border-2 ${selectedColor === c.name ? "border-green-400" : "border-white/30"}`}
-                  style={{ background: c.hex }}
-                />
+                  className={`flex items-center gap-2 px-2.5 py-2 rounded border ${selectedColor === c.name ? "border-green-400 text-green-400" : "border-white/30"}`}
+                ><span aria-hidden="true" className="w-5 h-5 rounded-full border border-white/25" style={{background:c.hex}}/><span className="text-xs">{c.name}</span></button>
               ))}
             </div></div>}
             {product.sizes && product.sizes.length > 0 && (

@@ -1,4 +1,4 @@
-export type ProductImage = { src: string; label: string };
+export type ProductImage = { src: string; label: string; color?: string };
 
 export const productImages: Record<string, ProductImage[]> = {
   "diamond-hat": [
