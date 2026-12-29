@@ -8,14 +8,41 @@ import { getProduct, getCurrentPrice } from "@/lib/products";
 import { useBasket } from "@/components/BasketProvider";
 import { isValidBasketSize, matchesBasketVariant } from "@/lib/basket";
 import { StarButton } from "@/components/MarketShell";
-import {
-  TIMEFRAMES, TICK_INTERVAL, tickStart, buildSimulatedHistory, advanceSimulatedHistory,
-  recentSimulatedTicks, formatCandleTime, type Timeframe, type MarketCandle, type MarketTick,
-} from "@/lib/market-chart";
 import ProductGallery from "@/components/ProductGallery";
 
-type Candle = MarketCandle & { review?: string; user?: string; reviewTime?: number };
+type Candle = { open: number; close: number; high: number; low: number; time: number; review?: string; user?: string; reviewTime?: number };
+type Transaction = { id: number; quantity: number; amount: number; time: number };
 type ReviewPopup = { user: string; review: string; time: number; candleTime: number; left: number; top: number; width: number; above: boolean };
+
+function generateCandles(base: number, sold: number): Candle[] {
+  const candles: Candle[] = [];
+  const demoBars = Math.min(sold, 4);
+  const lastTime = Math.floor(Date.now() / 300000) * 300000;
+  let price = base * 0.95;
+  for (let i = 0; i < 36; i++) {
+    const change = (Math.random() - 0.4) * base * 0.02;
+    const open = price;
+    const close = Math.max(base * 0.8, price + change);
+    const high = Math.max(open, close) * 1.01;
+    const low = Math.min(open, close) * 0.99;
+    candles.push({ open, close, high, low, time: lastTime - (35 + demoBars - i) * 5 * 60 * 1000 });
+    price = close;
+  }
+  for (let i = 0; i < demoBars; i++) {
+    const last = candles[candles.length - 1];
+    const close = last.close * 1.005;
+    candles.push({
+      open: last.close,
+      close,
+      high: close * 1.005,
+      low: last.close * 0.998,
+      time: last.time + 5 * 60 * 1000,
+      review: ["Demo review: Great quality!", "Demo review: Chart is pumping!", "Demo review: Love the rough print"][i % 3],
+      user: ["Demo trader 1", "Demo trader 2", "Demo trader 3"][i % 3],
+    });
+  }
+  return candles;
+}
 
 let audioContext: AudioContext | undefined;
 
@@ -39,67 +66,66 @@ function playTone(freq: number, duration = 0.08, type: OscillatorType = "sine") 
   } catch {}
 }
 
+function sineEase(t: number) {
+  return 0.5 - 0.5 * Math.cos(Math.PI * t);
+}
+
+// The illustrative candle impact grows with both units and share of total stock.
+// Sublinear unit growth keeps large purchases dramatic without runaway spikes.
+function purchaseImpact(quantity: number, totalStock: number) {
+  const units = Math.max(0, quantity);
+  const stockShare = Math.min(1, units / Math.max(1, totalStock));
+  return 0.01 * Math.pow(units, 0.65) + 0.1 * stockShare;
+}
+
 export default function ProductPage() {
   const params = useParams();
   const id = params.id as string;
   const product = getProduct(id);
   const { addItem, items } = useBasket();
   const [buyAmount, setBuyAmount] = useState("1");
-  const [timeframe, setTimeframe] = useState<Timeframe>("5m");
-  const [ticks, setTicks] = useState<MarketTick[]>([]);
-  const [lastBasketAddition, setLastBasketAddition] = useState<{ quantity: number; total: number } | null>(null);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [clock, setClock] = useState(Date.now());
   const [selectedColor, setSelectedColor] = useState(product?.colors[0].name || "");
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [candles, setCandles] = useState<Candle[]>([]);
   const [showReview, setShowReview] = useState<ReviewPopup | null>(null);
+  const [animatedBoost, setAnimatedBoost] = useState(1);
+  const [pumpBoost, setPumpBoost] = useState(0);
   const [exploding, setExploding] = useState(false);
   const [shaking, setShaking] = useState(false);
   const [particleKey, setParticleKey] = useState(0);
-  const burstTimerRef = useRef<number | null>(null);
-  const followLiveRef = useRef(true);
+  const animRef = useRef<number | null>(null);
+  const pumpAnimRef = useRef<number | null>(null);
+  const previewBoostRef = useRef(1);
   const shakeTimerRef = useRef<number | null>(null);
   const chartScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!product) return;
-    setSelectedColor(product.colors[0].name);
-    setSelectedSize(null);
-    setBuyAmount("1");
-    setShowReview(null);
-    setLastBasketAddition(null);
-    setExploding(false);
-    setShaking(false);
-    followLiveRef.current = true;
+    if (product) {
+      setCandles(generateCandles(product.basePrice, product.sold));
+      setTransactions([]);
+      setSelectedColor(product.colors[0].name);
+      setSelectedSize(null);
+      setBuyAmount("1");
+      setShowReview(null);
+      previewBoostRef.current = 1;
+      setAnimatedBoost(1);
+      setPumpBoost(0);
+      setExploding(false);
+      setShaking(false);
+    }
     return () => {
-      if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
+      if (animRef.current !== null) cancelAnimationFrame(animRef.current);
+      if (pumpAnimRef.current !== null) cancelAnimationFrame(pumpAnimRef.current);
       if (shakeTimerRef.current !== null) window.clearTimeout(shakeTimerRef.current);
     };
   }, [product]);
 
-  const referencePrice = product ? getCurrentPrice(product) : 0;
   useEffect(() => {
-    if (!product) return;
-    const productKey = product.id;
-    let lastTick = tickStart(Date.now());
-    let history = buildSimulatedHistory(referencePrice, productKey, timeframe, lastTick);
-    followLiveRef.current = true;
-    setCandles(history);
-    setTicks(recentSimulatedTicks(referencePrice, productKey, lastTick));
-    const update = () => {
-      const now = tickStart(Date.now());
-      if (now <= lastTick) return;
-      history = advanceSimulatedHistory(history, referencePrice, productKey, timeframe, lastTick, now);
-      lastTick = now;
-      setCandles(history);
-      setTicks(recentSimulatedTicks(referencePrice, productKey, now));
-    };
-    const timer = window.setInterval(update, Math.min(TICK_INTERVAL, 1000));
-    window.addEventListener("focus", update);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("focus", update);
-    };
-  }, [product, timeframe, referencePrice]);
+    const timer = window.setInterval(() => setClock(Date.now()), 15000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const dismiss = () => setShowReview(null);
@@ -111,14 +137,14 @@ export default function ProductPage() {
   const latestCandleTime = candles[candles.length - 1]?.time;
   useEffect(() => {
     const viewport = chartScrollRef.current;
-    if (!viewport || !followLiveRef.current) return;
+    if (!viewport) return;
     const frame = requestAnimationFrame(() => { viewport.scrollLeft = viewport.scrollWidth; });
     return () => cancelAnimationFrame(frame);
-  }, [latestCandleTime, timeframe, product?.id]);
+  }, [latestCandleTime]);
 
   if (!product) return <div className="p-8">Product not found. <Link href="/shop">Back to shop</Link></div>;
 
-  const currentPrice = referencePrice;
+  const currentPrice = getCurrentPrice(product);
   const availableStock = Math.max(0, product.stock - product.sold);
   const parsedBuyAmount = Math.max(0, Math.floor(Number(buyAmount) || 0));
   const buyQty = Math.min(availableStock, parsedBuyAmount);
@@ -127,47 +153,110 @@ export default function ProductPage() {
   const sizeValid = isValidBasketSize(product.sizes, selectedSize);
   const inBasket = items.find((item) => matchesBasketVariant(item, variant));
 
-  // Quantity changes the checkout quote, never the synthetic market price.
+  // Every quantity control drives the same reversible, pre-purchase candle preview.
   const updateQuantity = (value: string) => {
     const nextQty = Math.min(availableStock, Math.max(0, Math.floor(Number(value) || 0)));
     setBuyAmount(value === "" ? "" : String(nextQty));
-    if (nextQty !== buyQty) playTone(nextQty > 1 ? 440 + Math.min(nextQty, 30) * 30 : 320, 0.09, "triangle");
-  };
+    if (nextQty === buyQty) return;
 
-  const returnToLive = () => {
-    followLiveRef.current = true;
+    playTone(nextQty > 1 ? 440 + Math.min(nextQty, 30) * 30 : 320, 0.09, "triangle");
+    if (animRef.current !== null) cancelAnimationFrame(animRef.current);
+    const from = previewBoostRef.current;
+    const previewLift = Math.max(0, purchaseImpact(nextQty, product.stock) - purchaseImpact(1, product.stock));
+    const to = 1 + previewLift * 0.8;
+    const start = performance.now();
+    const animate = (now: number) => {
+      const progress = Math.min(1, (now - start) / 420);
+      const boost = from + (to - from) * sineEase(progress);
+      previewBoostRef.current = boost;
+      setAnimatedBoost(boost);
+      if (progress < 1) animRef.current = requestAnimationFrame(animate);
+      else animRef.current = null;
+    };
+    animRef.current = requestAnimationFrame(animate);
+
+    // Keep the interactive preview visible, without moving the fixed price axis.
     const viewport = chartScrollRef.current;
     if (viewport) viewport.scrollLeft = viewport.scrollWidth;
   };
 
   const addToBasket = () => {
     if (buyQty < 1 || !sizeValid) return;
-    addItem(variant, buyQty);
-    setLastBasketAddition({ quantity: buyQty, total: actualBuyTotal });
     setShowReview(null);
-    returnToLive();
+    const viewport = chartScrollRef.current;
+    if (viewport) viewport.scrollLeft = viewport.scrollWidth;
+    if (animRef.current !== null) cancelAnimationFrame(animRef.current);
+    animRef.current = null;
+    previewBoostRef.current = 1;
+    setAnimatedBoost(1);
+    addItem(variant, buyQty);
+    const purchaseTime = Date.now();
+    setTransactions((prev) => [{ id: purchaseTime, quantity: buyQty, amount: actualBuyTotal, time: purchaseTime }, ...prev].slice(0, 12));
     playTone(520, 0.15, "square");
     playTone(780, 0.12, "sine");
     playTone(1040, 0.1, "triangle");
 
-    // Preserve the interactive purchase animation without inventing a paid trade.
     setExploding(true);
     setShaking(true);
     setParticleKey((k) => k + 1);
-    if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
+
+    const nominalImpact = purchaseImpact(buyQty, product.stock);
+    const peak = nominalImpact * (0.88 + Math.random() * 0.24);
+    const settledLift = peak * (0.78 + Math.random() * 0.12);
+    const lowerWick = Math.min(0.003, peak * (0.1 + Math.random() * 0.08));
+    // Keep the current candle and store its settled close and highest wick.
+    // The animation supplies only the temporary difference above its close.
+    const peakOvershoot = (1 + peak) / (1 + settledLift) - 1;
+    setPumpBoost(peakOvershoot);
+
+    if (pumpAnimRef.current !== null) cancelAnimationFrame(pumpAnimRef.current);
+    const start = performance.now();
+    const settle = (now: number) => {
+      const progress = Math.min(1, Math.max(0, (now - start - 180) / 1470));
+      setPumpBoost(peakOvershoot * (1 - sineEase(progress)));
+      if (progress < 1) pumpAnimRef.current = requestAnimationFrame(settle);
+      else {
+        pumpAnimRef.current = null;
+        setExploding(false);
+      }
+    };
+    pumpAnimRef.current = requestAnimationFrame(settle);
+
     if (shakeTimerRef.current !== null) window.clearTimeout(shakeTimerRef.current);
-    burstTimerRef.current = window.setTimeout(() => setExploding(false), 850);
     shakeTimerRef.current = window.setTimeout(() => setShaking(false), 350);
+
+    setCandles((prev) => {
+      const last = prev[prev.length - 1];
+      if (!last) return prev;
+      // A buy is an update to the live candle, not a new time interval.
+      // Keep its opening price, timestamp and prior extremes intact.
+      const next: Candle = {
+        ...last,
+        close: last.close * (1 + settledLift),
+        high: Math.max(last.high, last.close * (1 + peak)),
+        low: Math.min(last.low, last.close * (1 - lowerWick)),
+        review: "Added to your demo basket. No order placed.",
+        user: "you",
+        reviewTime: purchaseTime,
+      };
+      return [...prev.slice(0, -1), next];
+    });
   };
 
-  const displayCandles = candles;
-  const latestTick = ticks[0];
-  const simulatedMove = latestTick && currentPrice > 0 ? (latestTick.price / currentPrice - 1) * 100 : 0;
-  const latest = displayCandles.at(-1);
+  const displayCandles = candles.map((c, i) => {
+    if (i !== candles.length - 1) return c;
+    const baseClose = c.close * animatedBoost;
+    const finalClose = baseClose * (1 + pumpBoost);
+    return {
+      ...c,
+      close: finalClose,
+      high: Math.max(c.high, finalClose),
+    };
+  });
 
   const paddedHigh = Math.max(...displayCandles.map((c) => Math.max(c.high, c.open, c.close)), currentPrice);
   const paddedLow = Math.min(...displayCandles.map((c) => Math.min(c.low, c.open, c.close)), currentPrice);
-  const verticalPadding = Math.max((paddedHigh - paddedLow) * 0.08, currentPrice * 0.0005);
+  const verticalPadding = Math.max((paddedHigh - paddedLow) * 0.08, currentPrice * 0.005);
   const maxP = paddedHigh + verticalPadding;
   const minP = Math.max(0, paddedLow - verticalPadding);
   const range = maxP - minP || 1;
@@ -250,7 +339,7 @@ export default function ProductPage() {
               </div>
               <div className="flex shrink-0 items-end gap-5">
                 <div>
-                  <div className="text-xs opacity-70">Catalogue price</div>
+                  <div className="text-xs opacity-70">Price</div>
                   <div className="text-3xl font-bold text-green-400 tabular-nums">${currentPrice.toFixed(2)}</div>
                 </div>
                 <div className="text-right">
@@ -261,29 +350,10 @@ export default function ProductPage() {
             </div>
 
             <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(220px,250px)] md:items-stretch">
-              <div className="chart-module min-w-0">
-                <div className="chart-controls">
-                  <div className="chart-timeframes" role="group" aria-label="Chart timeframe">
-                    {(Object.keys(TIMEFRAMES) as Timeframe[]).map((option) => (
-                      <button key={option} type="button" aria-pressed={timeframe === option}
-                        onClick={() => { followLiveRef.current = true; setShowReview(null); setTimeframe(option); }}
-                        title={`Each candle represents ${option === "1d" ? "1 day" : option === "4h" ? "4 hours" : option === "1h" ? "1 hour" : option === "5m" ? "5 minutes" : "1 minute"}`}>{option}</button>
-                    ))}
-                  </div>
-                  <div className="chart-stream-label"><i aria-hidden="true"/> SIMULATION <button type="button" onClick={returnToLive} aria-label="Return to latest candle">LIVE ↗</button></div>
-                </div>
-                <div className="chart-market-summary">
-                  <span>SIMULATED MARK <strong data-testid="simulation-mark">${(latestTick?.price ?? currentPrice).toFixed(2)}</strong>
-                    <b className={simulatedMove >= 0 ? "market-up" : "market-down"}>{simulatedMove >= 0 ? "+" : ""}{simulatedMove.toFixed(2)}%</b>
-                  </span>
-                  <span>CATALOGUE <strong data-testid="catalogue-price">${currentPrice.toFixed(2)}</strong></span>
-                </div>
-                <div className="chart-ohlc" aria-label="Latest simulated candle statistics">
-                  <span>O <b>{latest?.open.toFixed(2) ?? "—"}</b></span><span>H <b>{latest?.high.toFixed(2) ?? "—"}</b></span>
-                  <span>L <b>{latest?.low.toFixed(2) ?? "—"}</b></span><span>C <b>{latest?.close.toFixed(2) ?? "—"}</b></span>
-                  <span>TICKS <b data-testid="candle-ticks">{latest?.tickCount ?? 0}</b></span>
-                </div>
-                <div className="chart-frame" onDoubleClick={returnToLive}>
+              <div className="chart-frame" onDoubleClick={() => {
+                const viewport = chartScrollRef.current;
+                if (viewport) viewport.scrollTo({ left: viewport.scrollWidth, behavior: "smooth" });
+              }}>
                 <svg className="chart-price-axis" width={plot.left} height={h} viewBox={`0 0 ${plot.left} ${h}`} preserveAspectRatio="none" aria-hidden="true">
                   <rect x="0" y="0" width={plot.left} height={h} fill="#0a100c" />
                   {priceTicks.map((tick, i) => {
@@ -296,8 +366,8 @@ export default function ProductPage() {
                   <text x="7" y="13" fill="#00ff88" fontSize="9" fontFamily="monospace">USD</text>
                 </svg>
                 <div className="relative min-w-0 overflow-hidden" onClick={() => setShowReview(null)} onMouseLeave={() => setShowReview(null)}>
-                  <div ref={chartScrollRef} className="chart-plot-viewport" onScroll={() => { setShowReview(null); const viewport = chartScrollRef.current; if (viewport) followLiveRef.current = viewport.scrollWidth - viewport.scrollLeft - viewport.clientWidth < 32; }}>
-                    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} className="block" role="img" aria-label={`Simulated ${timeframe} candlestick price history, UTC`} data-timeframe={timeframe}>
+                  <div ref={chartScrollRef} className="chart-plot-viewport" onScroll={() => setShowReview(null)}>
+                    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} className="block" role="img" aria-label="Interactive demo candlestick history">
                       <defs><clipPath id="chart-plot-clip"><rect x="0" y={plot.top} width={plotW} height={plotH} /></clipPath></defs>
                       <rect x="0" y={plot.top} width={plotW} height={plotH} fill="rgba(255,255,255,0.012)" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
                       {priceTicks.map((tick, i) => {
@@ -307,15 +377,13 @@ export default function ProductPage() {
                       {timeTicks.map((c) => {
                         const candleIndex = displayCandles.indexOf(c);
                         const x = candleX(candleIndex);
-                        const label = formatCandleTime(c.time, timeframe);
+                        const label = new Date(c.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
                         return <g key={`time-${candleIndex}`}>
                           <line x1={x} y1={plot.top} x2={x} y2={plot.top + plotH} stroke="rgba(220,235,225,0.075)" strokeDasharray="2 6" />
                           <text x={Math.max(24, Math.min(plotW - 24, x))} y={h - 12} textAnchor="middle" fill="#a6b2aa" fontSize="11" fontFamily="monospace">{label}</text>
                         </g>;
                       })}
                       <g clipPath="url(#chart-plot-clip)">
-                        <line x1="0" x2={plotW} y1={priceY(currentPrice)} y2={priceY(currentPrice)} stroke="#b3c2b9" strokeOpacity=".57" strokeDasharray="5 6" />
-                        <text x="6" y={priceY(currentPrice)-5} fontSize="9" fill="#b3c2b9">CATALOGUE</text>
                         {displayCandles.map((c, i) => {
                           const isLast = i === displayCandles.length - 1;
                           const x = candleX(i);
@@ -326,7 +394,7 @@ export default function ProductPage() {
                           const isGreen = c.close >= c.open;
                           const candleH = Math.max(Math.abs(yClose - yOpen), 3);
                           const yBody = Math.min(yOpen, yClose);
-                          return <g key={isLast ? `${c.time}-${particleKey}` : c.time} className={isLast && exploding ? "candle-explode" : ""} data-candle-time={c.time}>
+                          return <g key={isLast ? `${c.time}-${particleKey}` : c.time} className={isLast && exploding ? "candle-explode" : ""} data-candle-time={c.time} data-open={c.open} data-close={c.close} data-high={c.high} data-low={c.low}>
                             <line x1={x} y1={yHigh} x2={x} y2={yLow} stroke={isGreen ? "#00ff88" : "#ff4563"} strokeWidth={isLast && exploding ? 5 : 2} strokeLinecap="round" />
                             <rect x={x - 8} y={yBody} width="16" height={candleH} fill={isGreen ? (exploding && isLast ? "#aaffcc" : "#00ff88") : "#ff4563"} stroke={isGreen ? "#00cc66" : "#d52d4d"} strokeWidth={exploding && isLast ? 3 : 1.2} rx="1.5" />
                             {c.user && c.review && (!isLast || !exploding) && <g
@@ -384,8 +452,7 @@ export default function ProductPage() {
                     </div>
                   )}
                 </div>
-                <div className="chart-axis-hint" style={{ position: "static", width: "100%", minWidth: 0 }}>UTC · SCROLL FOR HISTORY <span>DOUBLE-CLICK TO RETURN TO LIVE</span></div>
-                </div>
+                <div className="chart-axis-hint" style={{ position: "static", width: "100%", minWidth: 0 }}>5m · DEMO HISTORY · SCROLL TO EXPLORE <span>DOUBLE-CLICK TO RETURN TO LIVE</span></div>
               </div>
 
               <div className="trade-ticket min-w-0 flex flex-col">
@@ -429,30 +496,34 @@ export default function ProductPage() {
                   <span style={{ font: "inherit", textAlign: "center" }}>{!sizeValid ? "SELECT A SIZE" : inBasket ? "ADD MORE TO BASKET" : "BUY " + product.name.toUpperCase()}</span>
                   <span style={{ fontSize: 12, whiteSpace: "nowrap" }}>${actualBuyTotal.toFixed(2)}</span>
                 </button>
-                <p className="trade-ticket-note">The quantity changes your quote, not the simulated price.</p>
+                <p className="trade-ticket-note">Adjust quantity to preview the candle. Buying pumps the demo candle; your unit price stays fixed.</p>
               </div>
             </div>
           </div>
 
-          <section className="transaction-panel mt-5" aria-label="Illustrative market activity">
+          <section className="transaction-panel mt-5">
             <div className="transaction-heading">
-              <div><span className="eyebrow">SIMULATED ORDER FLOW</span><h3>Market activity</h3></div>
-              <span className="transaction-live"><i /> DEMO FEED</span>
+              <div><span className="eyebrow">DEMO BASKET ACTIVITY</span><h3>Recent additions</h3></div>
+              <span className="transaction-live"><i /> INTERACTIVE DEMO</span>
             </div>
-            <div className="transaction-list">
-              {ticks.map((tick) => (
-                <div className="transaction-row" key={tick.time} data-testid="simulated-tick">
-                  <span className={`simulated-side ${tick.side === "buy" ? "market-up" : "market-down"}`}>SIM {tick.side.toUpperCase()}</span>
-                  <strong>{tick.quantity} × ${tick.price.toFixed(2)}</strong>
-                  <time>{new Date(tick.time).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "UTC" })}</time>
-                </div>
-              ))}
+            <div className="transaction-list" aria-live="polite">
+              {transactions.length === 0 && <p className="transaction-disclaimer">Add a product to your basket to see its candle pump.</p>}
+              {transactions.map((transaction) => {
+                const elapsed = Math.max(0, Math.floor((clock - transaction.time) / 60000));
+                const timeLabel = elapsed < 1 ? "just now" : elapsed === 1 ? "1 min ago" : elapsed < 60 ? elapsed + " mins ago" : new Date(transaction.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                return (
+                  <div className="transaction-row" key={transaction.id}>
+                    <span className="transaction-buyer">You · {transaction.quantity} {transaction.quantity === 1 ? "unit" : "units"}</span>
+                    <strong>${transaction.amount.toFixed(2)}</strong>
+                    <time>{timeLabel}</time>
+                  </div>
+                );
+              })}
             </div>
-            {lastBasketAddition && <p className="chart-basket-message" role="status">Added to your demo basket: {lastBasketAddition.quantity} {lastBasketAddition.quantity === 1 ? "unit" : "units"} · ${lastBasketAddition.total.toFixed(2)}. No order has been placed.</p>}
-            <p className="transaction-disclaimer">Illustrative buy/sell ticks, not actual purchases, resales or stock movement. The catalogue price is the checkout price.</p>
+            <p className="transaction-disclaimer">Your demo basket additions appear here. No paid orders or simulated live transactions.</p>
           </section>
           <p className="mt-2 text-sm opacity-60">
-            Demo catalogue pricing is separate from simulated chart activity. Paid-order data is not connected yet.
+            The candle is an interactive demo and does not change catalogue or checkout pricing.
           </p>
         </div>
       </div>

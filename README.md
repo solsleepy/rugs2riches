@@ -33,12 +33,14 @@ The footer shows an unavailable or unconnected state rather than fabricated numb
 
 ## Product chart demo
 
-The product chart uses `src/lib/market-chart.ts` for timestamp-aligned candles at
-1m, 5m, 1h, 4h and 1d (UTC). All timeframes aggregate the same deterministic,
-four-second simulated buy/sell ticks, bounded to ±0.4% of the catalogue price.
-These ticks never modify the basket, stock, order history or checkout quote.
+The storefront currently uses the original interactive five-minute demo candles.
+Changing quantity previews the last candle's move; adding to the basket pumps
+the candle and settles its close while retaining its upper wick. The chart and
+sample history are illustrative only and never change catalogue or checkout prices.
+No automatic simulated transactions are generated. The activity panel displays
+only this session's demo basket additions, not paid orders.
 
-The candle aggregator accepts tagged provider-neutral price ticks; a future
-integration should persist verified paid-order and catalogue-price events in a
-server-side store, reconcile duplicate/late events, and keep synthetic activity
-separately labelled rather than reporting it as customer demand.
+The previous provider-neutral aggregation engine in `src/lib/market-chart.ts`
+is retained for future integration but not used by the product page. If real order
+data is connected, persist verified paid-order and catalogue-price events
+server-side and reconcile duplicate or late events before aggregating them.
