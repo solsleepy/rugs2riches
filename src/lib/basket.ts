@@ -11,7 +11,7 @@ export function basketItemKey(variant: BasketVariant): string {
 }
 
 export function basketVariantLabel(variant: BasketVariant): string {
-  return variant.size ? `${variant.color} · Size ${variant.size}` : variant.color;
+  return [variant.color === "Default" ? "" : variant.color, variant.size].filter(Boolean).join(" · ") || "Standard";
 }
 
 export function matchesBasketVariant(item: BasketVariant, variant: BasketVariant): boolean {

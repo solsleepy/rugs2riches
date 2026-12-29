@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { usePathname } from "next/navigation";
 import { useBasket } from "@/components/BasketProvider";
 import { useWatchlist } from "@/components/MarketShell";
-import { getProduct, products } from "@/lib/products";
+import { useCatalogue } from "@/components/CatalogueProvider";
 import { HEARTBEAT_INTERVAL_MS, ID_PATTERN, validCount, validInterest, type Presence } from "@/lib/presence";
 
 const SESSION_KEY = "r2r-presence-session-v1";
@@ -21,6 +21,7 @@ function anonymousSessionId() {
 }
 
 export function PresenceProvider({ children }: { children: ReactNode }) {
+  const {getProduct,products} = useCatalogue();
   const [id, setId] = useState<string | null>(null);
   const [presence, setPresence] = useState<Presence>({ status: "loading", count: null, interests: null });
   const pathname = usePathname();

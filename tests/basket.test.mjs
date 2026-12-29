@@ -16,7 +16,7 @@ test("same product and color in different sizes stay separate", () => {
   items = addBasketItem(items, medium, 2);
   assert.deepEqual(items, [{ ...medium, quantity: 3 }, { ...large, quantity: 1 }]);
   assert.notEqual(basketItemKey(medium), basketItemKey(large));
-  assert.equal(basketVariantLabel(large), "Black · Size L");
+  assert.equal(basketVariantLabel(large), "Black · L");
 });
 
 test("editing or removing one size never affects another size or color", () => {

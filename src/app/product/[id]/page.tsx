@@ -4,10 +4,11 @@ import { useState, useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { getProduct, getCurrentPrice } from "@/lib/products";
+import { findVariant, getCurrentPrice } from "@/lib/products";
 import { useBasket } from "@/components/BasketProvider";
 import { isValidBasketSize, matchesBasketVariant } from "@/lib/basket";
 import { StarButton } from "@/components/MarketShell";
+import { useCatalogue } from "@/components/CatalogueProvider";
 import ProductGallery from "@/components/ProductGallery";
 
 type Candle = { open: number; close: number; high: number; low: number; time: number; review?: string; user?: string; reviewTime?: number };
@@ -79,6 +80,7 @@ function purchaseImpact(quantity: number, totalStock: number) {
 }
 
 export default function ProductPage() {
+  const {getProduct} = useCatalogue();
   const params = useParams();
   const id = params.id as string;
   const product = getProduct(id);
@@ -144,13 +146,14 @@ export default function ProductPage() {
 
   if (!product) return <div className="p-8">Product not found. <Link href="/shop">Back to shop</Link></div>;
 
-  const currentPrice = getCurrentPrice(product);
-  const availableStock = Math.max(0, product.stock - product.sold);
+  const variant = { productId: product.id, color: selectedColor, size: selectedSize };
+  const chosen = findVariant(product,variant);
+  const currentPrice = getCurrentPrice(product,variant);
+  const availableStock = chosen ? (chosen.available ? 250 : 0) : product.stock;
   const parsedBuyAmount = Math.max(0, Math.floor(Number(buyAmount) || 0));
   const buyQty = Math.min(availableStock, parsedBuyAmount);
   const actualBuyTotal = Math.round(buyQty * currentPrice * 100) / 100;
-  const variant = { productId: product.id, color: selectedColor, size: selectedSize };
-  const sizeValid = isValidBasketSize(product.sizes, selectedSize);
+  const sizeValid = Boolean(chosen?.available);
   const inBasket = items.find((item) => matchesBasketVariant(item, variant));
 
   // Every quantity control drives the same reversible, pre-purchase candle preview.
@@ -235,7 +238,7 @@ export default function ProductPage() {
         close: last.close * (1 + settledLift),
         high: Math.max(last.high, last.close * (1 + peak)),
         low: Math.min(last.low, last.close * (1 - lowerWick)),
-        review: "Added to your demo basket. No order placed.",
+        review: "Added to your basket. No order placed.",
         user: "you",
         reviewTime: purchaseTime,
       };
@@ -293,31 +296,33 @@ export default function ProductPage() {
     <div className={`mx-auto min-h-screen max-w-[1700px] p-4 md:p-8 ${shaking ? "shake" : ""}`}>
       <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(230px,1fr)_minmax(0,3fr)]">
         <div className="grid min-w-0 items-start gap-4 sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)] sm:gap-6 xl:block">
-          <ProductGallery key={product.id} productName={product.name} images={product.images} showViewSelector={product.id === "iphone-case"} />
+          <ProductGallery key={product.id} productName={product.name} images={product.images} selectedImage={chosen?.image} showViewSelector={product.id === "iphone-case"} />
           <div className="min-w-0 xl:mt-4">
             <p className="mt-2 opacity-80">{product.description}</p>
-            <div className="mt-4 flex gap-2">
+            <details className="mt-3 rounded border border-white/15 p-3 text-sm"><summary className="cursor-pointer font-bold">Product details & size guide</summary><p className="whitespace-pre-wrap mt-3 text-zinc-300">{product.details}</p></details>
+            {product.colors.some(c=>c.name!=="Default") && <div className="mt-4"><p className="text-sm opacity-70 mb-1">Colour · {selectedColor}</p><div className="flex gap-2">
               {product.colors.map((c) => (
                 <button
                   key={c.name}
                   type="button"
                   aria-label={c.name}
                   aria-pressed={selectedColor === c.name}
-                  onClick={() => setSelectedColor(c.name)}
+                  onClick={() => {setSelectedColor(c.name);setSelectedSize(null);}}
                   className={`w-8 h-8 rounded-full border-2 ${selectedColor === c.name ? "border-green-400" : "border-white/30"}`}
                   style={{ background: c.hex }}
                 />
               ))}
-            </div>
+            </div></div>}
             {product.sizes && product.sizes.length > 0 && (
               <div className="mt-4">
-                <div className="text-sm opacity-70 mb-1">Size {selectedSize ? `· ${selectedSize}` : "· Choose a size"}</div>
+                <div className="text-sm opacity-70 mb-1">{product.optionLabel} {selectedSize ? `· ${selectedSize}` : "· Choose an option"}</div>
                 <div className="flex gap-2 flex-wrap">
                   {product.sizes.map((s) => (
                     <button
                       key={s}
                       type="button"
                       aria-pressed={selectedSize === s}
+                      disabled={!product.variants.some(v=>v.color===selectedColor&&v.size===s&&v.available)}
                       onClick={() => setSelectedSize(s)}
                       className={`px-3 py-1 text-sm rough-border ${selectedSize === s ? "bg-green-500/30 text-green-400" : ""}`}
                     >
@@ -340,11 +345,11 @@ export default function ProductPage() {
               <div className="flex shrink-0 items-end gap-5">
                 <div>
                   <div className="text-xs opacity-70">Price</div>
-                  <div className="text-3xl font-bold text-green-400 tabular-nums">${currentPrice.toFixed(2)}</div>
+                  <div className="text-3xl font-bold text-green-400 tabular-nums">£{currentPrice.toFixed(2)}</div>
                 </div>
                 <div className="text-right">
                   <div className="text-xs opacity-70">Stock</div>
-                  <div>{product.stock - product.sold} / {product.stock}</div>
+                  <div>{availableStock?"In stock":"Sold out"}</div>
                 </div>
               </div>
             </div>
@@ -484,8 +489,8 @@ export default function ProductPage() {
                 </div>
                 <div className="trade-estimate">
                   <span>SELECTED <b>{buyQty} {buyQty === 1 ? "UNIT" : "UNITS"}</b></span>
-                  <span>UNIT PRICE <b>${currentPrice.toFixed(2)}</b></span>
-                  <span>STOCK <b>{product.stock - product.sold}</b></span>
+                  <span>UNIT PRICE <b>£{currentPrice.toFixed(2)}</b></span>
+                  <span>STOCK <b>{availableStock?"AVAILABLE":"SOLD OUT"}</b></span>
                 </div>
                 <button
                   onClick={addToBasket}
@@ -493,8 +498,8 @@ export default function ProductPage() {
                   className="trade-buy-button mt-auto"
                   style={{ flexDirection: "column", gap: 4, padding: "10px 12px" }}
                 >
-                  <span style={{ font: "inherit", textAlign: "center" }}>{!sizeValid ? "SELECT A SIZE" : inBasket ? "ADD MORE TO BASKET" : "BUY " + product.name.toUpperCase()}</span>
-                  <span style={{ fontSize: 12, whiteSpace: "nowrap" }}>${actualBuyTotal.toFixed(2)}</span>
+                  <span style={{ font: "inherit", textAlign: "center" }}>{!sizeValid ? "SELECT AN AVAILABLE OPTION" : inBasket ? "ADD MORE TO BASKET" : "BUY " + product.name.toUpperCase()}</span>
+                  <span style={{ fontSize: 12, whiteSpace: "nowrap" }}>£{actualBuyTotal.toFixed(2)}</span>
                 </button>
                 <p className="trade-ticket-note">Adjust quantity to preview the candle. Buying pumps the demo candle; your unit price stays fixed.</p>
               </div>
@@ -514,13 +519,13 @@ export default function ProductPage() {
                 return (
                   <div className="transaction-row" key={transaction.id}>
                     <span className="transaction-buyer">You · {transaction.quantity} {transaction.quantity === 1 ? "unit" : "units"}</span>
-                    <strong>${transaction.amount.toFixed(2)}</strong>
+                    <strong>£{transaction.amount.toFixed(2)}</strong>
                     <time>{timeLabel}</time>
                   </div>
                 );
               })}
             </div>
-            <p className="transaction-disclaimer">Your demo basket additions appear here. No paid orders or simulated live transactions.</p>
+            <p className="transaction-disclaimer">Your basket additions appear here. No paid orders or simulated live transactions.</p>
           </section>
           <p className="mt-2 text-sm opacity-60">
             The candle is an interactive demo and does not change catalogue or checkout pricing.

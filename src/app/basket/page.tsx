@@ -4,15 +4,18 @@ import Image from "next/image";
 import Link from "next/link";
 import { useBasket } from "@/components/BasketProvider";
 import { basketItemKey, basketVariantLabel } from "@/lib/basket";
-import { getProduct, getCurrentPrice } from "@/lib/products";
+import { getCurrentPrice, findVariant } from "@/lib/products";
+
+import { useCatalogue } from "@/components/CatalogueProvider";
 
 export default function BasketPage() {
+  const {getProduct} = useCatalogue();
   const { items, updateQty, removeItem, clear } = useBasket();
 
   const total = items.reduce((sum, item) => {
     const p = getProduct(item.productId);
     if (!p) return sum;
-    return sum + getCurrentPrice(p) * item.quantity;
+    return sum + getCurrentPrice(p,item) * item.quantity;
   }, 0);
 
   return (
@@ -29,13 +32,13 @@ export default function BasketPage() {
           {items.map((item) => {
             const p = getProduct(item.productId);
             if (!p) return null;
-            const price = getCurrentPrice(p);
+            const price = getCurrentPrice(p,item);
             return (
               <div key={basketItemKey(item)} className="flex items-center gap-4 p-4 terminal-bg rough-border">
                 <div className="relative w-16 h-16 flex-shrink-0 rounded-md p-[1.5px] bg-white">
                   <div className="w-full h-full rounded-[5px] overflow-hidden r2r-product-backlight">
                     <Image
-                      src={p.image}
+                      src={findVariant(p,item)?.image??p.image}
                       alt={p.name}
                       width={64}
                       height={64}
@@ -60,7 +63,7 @@ export default function BasketPage() {
                     }}
                     className="w-16 bg-black/70 border border-white/20 rounded px-2 py-1 text-center focus:outline-none focus:border-green-400/50"
                   />
-                  <div className="text-green-400 font-bold w-20 text-right">${(price * item.quantity).toFixed(2)}</div>
+                  <div className="text-green-400 font-bold w-20 text-right">£{(price * item.quantity).toFixed(2)}</div>
                   <button type="button" aria-label={`Remove ${p.name} (${basketVariantLabel(item)})`} onClick={() => removeItem(item)} className="text-red-400">✕</button>
                 </div>
               </div>
@@ -68,12 +71,12 @@ export default function BasketPage() {
           })}
           <div className="flex justify-between text-2xl font-bold mt-8">
             <span>Total</span>
-            <span className="text-green-400">${total.toFixed(2)}</span>
+            <span className="text-green-400">£{total.toFixed(2)}</span>
           </div>
           <Link href="/checkout" className="block w-full mt-4 rough-border py-4 text-center text-xl font-marker hover:bg-green-500/20">
             Continue to checkout
           </Link>
-          <p className="text-xs opacity-50 text-center mt-2">Payments mocked for prototype</p>
+          <p className="text-xs opacity-50 text-center mt-2">Shipping, taxes and payment confirmed at Shopify checkout</p>
         </div>
       )}
     </div>

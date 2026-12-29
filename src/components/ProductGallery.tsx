@@ -8,14 +8,16 @@ type Props = {
   productName: string;
   images: readonly ProductImage[];
   showViewSelector?: boolean;
+  selectedImage?: string;
 };
 
-export default function ProductGallery({ productName, images, showViewSelector = false }: Props) {
+export default function ProductGallery({ productName, images, selectedImage, showViewSelector = false }: Props) {
   const [index, setIndex] = useState(0);
   const strip = useRef<HTMLDivElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const current = images[index] ?? images[0];
   const count = images.length;
+  useEffect(()=>{const i=images.findIndex(image=>image.src===selectedImage);if(i>=0)setIndex(i);},[selectedImage,images]);
 
   const selectImage = (next: number) => {
     setIndex(((next % count) + count) % count);

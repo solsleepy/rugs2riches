@@ -1,14 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import { products, getCurrentPrice } from "@/lib/products";
+import { getCurrentPrice, type Product } from "@/lib/products";
 import { MarketTicker } from "@/components/MarketShell";
 
-const featured = ["r2r-hoodie", "diamond-hat", "r2r-tee"]
-  .map((id) => products.find((product) => product.id === id))
-  .filter((product): product is (typeof products)[number] => Boolean(product));
+import { getCatalogue } from "@/lib/commerce";
 
 function PriceTag({ value }: { value: number }) {
-  return <span className="price-tag">${value.toFixed(2)}</span>;
+  return <span className="price-tag">£{value.toFixed(2)}</span>;
 }
 
 function MarketLine() {
@@ -28,8 +26,10 @@ function MarketLine() {
   );
 }
 
-export default function Home() {
-  const heroProduct = featured[0];
+export default async function Home() {
+  const {products}=await getCatalogue();
+  const featured = ["r2r-hoodie", "diamond-hat", "r2r-tee"].map(id=>products.find(p=>p.id===id)).filter((p):p is Product=>Boolean(p));
+  const heroProduct = featured[0] ?? products[0];
   return (
     <main className="home-shell">
       <MarketTicker />
@@ -52,8 +52,8 @@ export default function Home() {
             <div className="frame-corner frame-corner-tl" />
             <div className="frame-corner frame-corner-br" />
             <div className="hero-stamp">RUGS<br /><span>TO</span><br />RICHES</div>
-            <Image src={heroProduct.image} alt={heroProduct.name} fill priority sizes="(max-width: 800px) 90vw, 45vw" className="hero-product-image" />
-            <div className="hero-product-label"><span>{heroProduct.name.toUpperCase()}</span><strong>R2R / 001</strong></div>
+            {heroProduct && <Image src={heroProduct.image} alt={heroProduct.name} fill priority sizes="(max-width: 800px) 90vw, 45vw" className="hero-product-image" />}
+            <div className="hero-product-label"><span>{heroProduct?.name.toUpperCase() ?? "R2R"}</span><strong>R2R / 001</strong></div>
           </div>
           <div className="art-caption"><span>VOLATILITY LOOKS GOOD ON YOU.</span><span className="caption-mark">✳</span></div>
         </div>

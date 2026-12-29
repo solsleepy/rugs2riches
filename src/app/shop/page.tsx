@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { products, getCurrentPrice, marketMoves, type Product } from "@/lib/products";
+import { getCurrentPrice, marketMoves, type Product, type CommerceVariant } from "@/lib/products";
 import { isValidBasketSize } from "@/lib/basket";
 import { useBasket } from "@/components/BasketProvider";
+import { useCatalogue } from "@/components/CatalogueProvider";
 import ProductInterestBadge from "@/components/ProductInterestBadge";
 import { StarButton } from "@/components/MarketShell";
 
@@ -47,9 +48,10 @@ function ProductRow({ product, onInteraction }: { product: Product; onInteractio
   const price = getCurrentPrice(product);
   const remaining = Math.max(0, product.stock - product.sold);
   const move = marketMoves[product.id] ?? 0;
-  const hasSizes = Boolean(product.sizes?.length);
-  const sizesLabel = product.sizes?.length ? product.sizes[0] + "–" + product.sizes[product.sizes.length - 1] : null;
-  const typeLabel = ({ hoodie: "Hoodie", tshirt: "Tee", hat: "Hat", case: "Case", toy: "Collectible" })[product.type];
+  const hasSizes = product.variants.length > 1 || Boolean(product.variants[0]?.size);
+  const chosen = product.variants.find(v=>v.id===selectedSize);
+  const sizesLabel = product.variants.length > 1 ? product.variants.length + " options" : null;
+  const typeLabel = ({ hoodie: "Hoodie", tshirt: "Tee", hat: "Hat", case: "Case", toy: "Collectible", accessory: "Accessory" })[product.type];
   const pauseKey = "row:" + product.id;
 
   useEffect(() => {
@@ -172,9 +174,9 @@ function ProductRow({ product, onInteraction }: { product: Product; onInteractio
     if (next) requestAnimationFrame(updateDescPos);
   };
 
-  const addToBasket = (size: string | null) => {
-    if (!remaining || !isValidBasketSize(product.sizes, size)) return;
-    addItem({ productId: product.id, color: product.colors[0].name, size });
+  const addToBasket = (variant: CommerceVariant | undefined) => {
+    if (!variant?.available) return;
+    addItem({ productId: product.id, color: variant.color, size: variant.size });
     setAdded(true);
     if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
     feedbackTimer.current = setTimeout(() => setAdded(false), 1400);
@@ -199,20 +201,20 @@ function ProductRow({ product, onInteraction }: { product: Product; onInteractio
       setPickerOpen(true);
       return;
     }
-    addToBasket(null);
+    addToBasket(product.variants[0]);
   };
 
   const picker = pickerOpen ? createPortal(
-    <div ref={pickerRef} className="r2r-quick-picker" role="dialog" aria-label={`Choose size for ${product.name}`}
+    <div ref={pickerRef} className="r2r-quick-picker" role="dialog" aria-label={`Choose options for ${product.name}`}
       style={pickerPos} data-row-action onClick={(e) => e.stopPropagation()}>
-      <div className="r2r-picker-heading"><span>SELECT SIZE</span><button type="button" aria-label="Close size picker" onClick={() => closePicker(true)}>×</button></div>
-      <p>{product.name} <strong>${price.toFixed(2)}</strong></p>
-      <div className="r2r-picker-sizes" role="group" aria-label="Available sizes">
-        {product.sizes?.map(size => <button type="button" data-size-option key={size} aria-pressed={selectedSize === size} onClick={() => setSelectedSize(size)}>{size}</button>)}
+      <div className="r2r-picker-heading"><span>SELECT OPTIONS</span><button type="button" aria-label="Close options picker" onClick={() => closePicker(true)}>×</button></div>
+      <p>{product.name} <strong>£{(chosen?.price ?? price).toFixed(2)}</strong></p>
+      <div className="r2r-picker-sizes" role="group" aria-label="Available options">
+        {product.variants.map(v => <button type="button" data-size-option key={v.id} disabled={!v.available} aria-pressed={selectedSize===v.id} onClick={()=>setSelectedSize(v.id)}>{[v.color==="Default"?null:v.color,v.size].filter(Boolean).join(" · ")||"Standard"}{!v.available?" (sold out)":""}</button>)}
       </div>
-      <button type="button" className="r2r-picker-confirm" disabled={!selectedSize}
-        onClick={() => { if (!selectedSize) return; addToBasket(selectedSize); closePicker(true); }}>
-        {selectedSize ? `ADD SIZE ${selectedSize} TO BASKET` : "CHOOSE A SIZE"}
+      <button type="button" className="r2r-picker-confirm" disabled={!chosen?.available}
+        onClick={() => { if (!chosen?.available) return; addToBasket(chosen); closePicker(true); }}>
+        {chosen ? "ADD TO BASKET" : "CHOOSE AN OPTION"}
       </button>
       <Link className="r2r-picker-details" href={productHref} onClick={() => closePicker()}>View full listing →</Link>
     </div>, document.body
@@ -348,8 +350,8 @@ function ProductRow({ product, onInteraction }: { product: Product; onInteractio
           <div className="r2r-compact-category">{typeLabel}{product.id === "iphone-case" && <small> · iPhone 17/18</small>}</div>
         </div>
         <div className="r2r-compact-specs">
-          {sizesLabel && <span className="r2r-compact-pill" title="Available sizes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m8 4 4 2 4-2 5 4-3 5-2-1v8H8v-8l-2 1-3-5z"/></svg>{sizesLabel}</span>}
-          <span className="r2r-compact-pill" title="Illustrative units sold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 8h16l-1 13H5L4 8zm5 0V5a3 3 0 0 1 6 0v3"/><path d="m9 14 2 2 4-4"/></svg>{product.sold} sold</span>
+          {sizesLabel && <span className="r2r-compact-pill" title="Available options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m8 4 4 2 4-2 5 4-3 5-2-1v8H8v-8l-2 1-3-5z"/></svg>{sizesLabel}</span>}
+          <span className="r2r-compact-pill" title="Paid-order data not connected"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 8h16l-1 13H5L4 8zm5 0V5a3 3 0 0 1 6 0v3"/><path d="m9 14 2 2 4-4"/></svg>Sales —</span>
           <ProductInterestBadge productId={product.id} onInteraction={onInteraction} />
           <button type="button" ref={descRef} className="r2r-compact-pill r2r-compact-info-button" aria-label={`Info about ${product.name}`} aria-expanded={showDesc}
             onMouseEnter={handleDescEnter} onMouseLeave={handleDescLeave} onFocus={handleDescEnter} onBlur={handleDescLeave} onClick={handleDescClick}>
@@ -361,14 +363,14 @@ function ProductRow({ product, onInteraction }: { product: Product; onInteractio
       {burstParticles}
       <div className="r2r-compact-market-cell" role="cell">
       <button ref={buyRef} type="button" className="r2r-compact-buy" disabled={!remaining}
-        aria-label={hasSizes ? `Select size for ${product.name}` : `Buy ${product.name}`}
+        aria-label={hasSizes ? `Select options for ${product.name}` : `Buy ${product.name}`}
         aria-haspopup={hasSizes ? "dialog" : undefined} aria-expanded={hasSizes ? pickerOpen : undefined} onClick={handleBuy}>
         <svg aria-hidden="true" className={`r2r-compact-spark ${move >= 0 ? "is-up" : "is-down"}`} viewBox="0 0 198 118" preserveAspectRatio="none" fill="none">
           <path d="M0 26h198M0 49h198M0 72h198M0 95h198" stroke="#9ab5a2" strokeOpacity=".08" strokeDasharray="2 4"/>
           <path d={move >= 0 ? "M0 90 14 83 24 89 38 72 50 80 64 58 76 64 88 48 100 60 115 39 128 46 141 28 155 38 169 20 184 28 198 12" : "M0 38 12 28 24 40 38 31 50 49 64 43 76 59 88 52 100 70 115 56 128 74 141 68 155 84 169 73 184 92 198 81"} stroke="currentColor" strokeWidth="1.6" vectorEffect="non-scaling-stroke"/>
         </svg>
-        <span className="r2r-compact-price"><small>PRICE</small><strong>${price.toFixed(2)}</strong></span>
-        <span className="r2r-compact-stock"><small>STOCK</small><strong>{remaining}/{product.stock}</strong></span>
+        <span className="r2r-compact-price"><small>PRICE</small><strong>{product.variants.some(v=>v.price!==price)?"FROM ":""}£{price.toFixed(2)}</strong></span>
+        <span className="r2r-compact-stock"><small>STOCK</small><strong>{remaining ? "IN STOCK" : "SOLD OUT"}</strong></span>
         <span className="r2r-compact-buy-bottom"><small>24H · DEMO</small><span className="r2r-compact-buy-label"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M9 0 2 9h5l-1 7 8-10H9z"/></svg>{!remaining ? "SOLD OUT" : added ? "ADDED" : "BUY"}</span></span>
       </button>
       </div>
@@ -495,7 +497,7 @@ function Column({ title, items, isNew, isHot, paused, pausedRef, onPause, instan
                 <option value="tshirt">Tee</option>
                 <option value="hat">Hat</option>
                 <option value="case">Case</option>
-                <option value="toy">Toy</option>
+                <option value="toy">Toy</option><option value="accessory">Accessory</option>
               </select>
             </div>
             <div>
@@ -507,7 +509,7 @@ function Column({ title, items, isNew, isHot, paused, pausedRef, onPause, instan
               >
                 <option value="all">All</option>
                 <option value="black">Black</option>
-                <option value="green">Green</option>
+                <option value="charcoal">Charcoal Grey</option>
                 <option value="red">Red</option>
                 <option value="white">White</option>
               </select>
@@ -563,11 +565,12 @@ function Column({ title, items, isNew, isHot, paused, pausedRef, onPause, instan
   );
 }
 
-const newCol = products.slice(0, 6);
-const hotPool = products;
-const bestSellers = products.filter((p) => p.category === "best-sellers");
 
 export default function ShopPage() {
+  const {products,live} = useCatalogue();
+  const newCol = useMemo(()=>products, [products]);
+  const hotPool = products;
+  const bestSellers = useMemo(()=>products.filter(p=>p.category==="best-sellers"),[products]);
   const [activeTab, setActiveTab] = useState<"new" | "hot" | "best">("new");
   const [paused, setPaused] = useState(false);
   const pauseReasons = useRef(new Set<string>());
@@ -582,6 +585,7 @@ export default function ShopPage() {
 
   return (
     <div className="flex flex-col r2r-terminal-workspace">
+      {!live && <div className="text-xs text-zinc-400 px-4 py-2 border-b border-white/10">PRIVATE PREVIEW · Shopify catalogue snapshot · checkout closed</div>}
       {/* Mobile tabs */}
       <div className="md:hidden flex border-b border-white/10">
         <button
@@ -600,7 +604,7 @@ export default function ShopPage() {
           onClick={() => setActiveTab("best")}
           className={`flex-1 py-3 text-sm font-marker ${activeTab === "best" ? "text-green-400 border-b-2 border-green-400" : "opacity-60"}`}
         >
-          Best Sellers {activeTab === "best" && paused && <small className="r2r-paused-label">(Paused)</small>}
+          Featured {activeTab === "best" && paused && <small className="r2r-paused-label">(Paused)</small>}
         </button>
       </div>
 
@@ -608,14 +612,14 @@ export default function ShopPage() {
       <div className="hidden md:flex flex-1 gap-4 p-4 overflow-x-auto w-full max-w-[1800px] mx-auto">
         <Column title="New Collection" items={newCol} isNew instance="desktop-new" {...shared} />
         <Column title="Hot Items" items={hotPool} isHot instance="desktop-hot" {...shared} />
-        <Column title="Best Sellers" items={bestSellers} instance="desktop-best" {...shared} />
+        <Column title="Featured" items={bestSellers} instance="desktop-best" {...shared} />
       </div>
 
       {/* Mobile: single column based on tab */}
       <div className="md:hidden flex-1 p-3">
         {activeTab === "new" && <Column title="New Collection" items={newCol} isNew instance="mobile-new" {...shared} />}
         {activeTab === "hot" && <Column title="Hot Items" items={hotPool} isHot instance="mobile-hot" {...shared} />}
-        {activeTab === "best" && <Column title="Best Sellers" items={bestSellers} instance="mobile-best" {...shared} />}
+        {activeTab === "best" && <Column title="Featured" items={bestSellers} instance="mobile-best" {...shared} />}
       </div>
     </div>
   );

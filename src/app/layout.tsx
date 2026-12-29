@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { getCatalogue } from "@/lib/commerce";
+import { CatalogueProvider } from "@/components/CatalogueProvider";
 import { PresenceProvider } from "@/components/PresenceProvider";
 import { SiteFooter } from "@/components/SiteFooter";
 import { BasketProvider } from "@/components/BasketProvider";
@@ -10,11 +12,12 @@ export const metadata: Metadata = {
   description: "Trading style apparel - from rugs to riches",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const catalogue = await getCatalogue();
   return (
     <html lang="en" className="h-full">
       <head>
@@ -26,6 +29,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-black text-white font-sans antialiased overflow-x-clip">
+        <CatalogueProvider {...catalogue}>
         <BasketProvider>
           <WatchlistProvider>
             <PresenceProvider>
@@ -35,6 +39,7 @@ export default function RootLayout({
             </PresenceProvider>
           </WatchlistProvider>
         </BasketProvider>
+        </CatalogueProvider>
       </body>
     </html>
   );

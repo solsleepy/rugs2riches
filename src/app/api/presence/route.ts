@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { products } from "@/lib/products";
+import { getCatalogue } from "@/lib/commerce";
 import { ACTIVE_WINDOW_MS, PRESENCE_SCRIPT, parseHeartbeat, unpackPresence } from "@/lib/presence";
 
-const ids = products.map(product => product.id);
+
 
 function reply(status: "live" | "unconfigured" | "unavailable", data: ReturnType<typeof unpackPresence> = null, httpStatus = 200) {
   return NextResponse.json({ status, count: data?.count ?? null, interests: data?.interests ?? null }, { status: httpStatus, headers: { "Cache-Control": "no-store, private" } });
@@ -27,6 +27,7 @@ export async function POST(request: Request) {
     if (raw.length > 2048) return reply("unavailable", null, 413);
     let parsed: unknown;
     try { parsed = JSON.parse(raw); } catch { return reply("unavailable", null, 400); }
+    const ids = (await getCatalogue()).products.map(product => product.id);
     const heartbeat = parseHeartbeat(parsed, ids);
     if (!heartbeat) return reply("unavailable", null, 400);
 

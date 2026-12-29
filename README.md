@@ -61,3 +61,17 @@ plus the script invocation; monitor free-plan consumption before public launch.
 Both the eye badge and footer require the same Upstash Redis REST environment
 variables described above. Until configured, the UI displays a dash (not a
 fabricated number). Real account-level watchlists will require a customer backend.
+
+## Shopify commerce preview
+
+The storefront uses the existing Rugs2Riches UI and the Shopify Storefront GraphQL API (2026-10). Product data is normalized into the site's provider-neutral catalogue and variant model. The imported Shopify catalogue snapshot is only a presentation fallback if the Shopify channel is locked/unavailable. Checkout fails closed in that case; it never creates a fake order.
+
+For a private headless development storefront, install Shopify's Headless sales channel, create a storefront, publish the intended products to that channel, and configure one of these server-side environment variables for the protected Vercel preview (not a NEXT_PUBLIC variable):
+- `SHOPIFY_STOREFRONT_PRIVATE_TOKEN` (preferred, header Shopify-Storefront-Private-Token)
+- `SHOPIFY_STOREFRONT_PUBLIC_TOKEN` (optional alternative)
+
+Store domain: `mvwh73-tj.myshopify.com`. Keep the online store lock in place until the merchant explicitly approves launch. Confirm channel availability and payment/shipping configuration independently. No Admin API token is required in the Next.js application. Do not commit tokens.
+
+The catalogue revalidates every 60 seconds and checkout reads fresh product variants, verifies all cart lines and quantities, and hands off to Shopify's hosted checkout. GBP prices are sourced from Shopify. The local interactive candlesticks are clearly marked illustrative and never affect product or checkout pricing. Paid-order/leaderboard history is not yet integrated.
+
+Tests: existing `node --test tests/*.test.mjs`, plus `node --import tsx --test tests/shopify-commerce.test.ts` with the tsx loader installed.

@@ -2,9 +2,12 @@
 
 import { useBasket } from "./BasketProvider";
 import { basketItemKey, basketVariantLabel } from "@/lib/basket";
-import { getProduct, getCurrentPrice } from "@/lib/products";
+import { getCurrentPrice } from "@/lib/products";
+
+import { useCatalogue } from "@/components/CatalogueProvider";
 
 export function BasketTicker() {
+  const {getProduct} = useCatalogue();
   const { items } = useBasket();
 
   if (items.length === 0) return null;
@@ -12,10 +15,10 @@ export function BasketTicker() {
   const displayItems = items.map((item) => {
     const product = getProduct(item.productId);
     if (!product) return null;
-    const price = getCurrentPrice(product) * item.quantity;
+    const price = getCurrentPrice(product,item) * item.quantity;
     return (
       <span key={basketItemKey(item)}>
-        {product.name} · {basketVariantLabel(item)} ×{item.quantity} · <span className="text-green-400">${price.toFixed(2)}</span>
+        {product.name} · {basketVariantLabel(item)} ×{item.quantity} · <span className="text-green-400">£{price.toFixed(2)}</span>
       </span>
     );
   }).filter(Boolean);

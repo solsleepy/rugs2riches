@@ -1,139 +1,70 @@
-import { productImages, type ProductImage } from "./product-images";
+import { type ProductImage } from "./product-images";
+import snapshot from "./shopify-catalog-snapshot.json";
+import type { BasketVariant } from "./basket";
 
+export type CommerceVariant = {
+  id: string; color: string; size: string | null; price: number; available: boolean; image?: string;
+};
 export type Product = {
-  id: string;
-  name: string;
-  type: "hoodie" | "tshirt" | "hat" | "case" | "toy";
-  basePrice: number;
-  stock: number;
-  sold: number;
-  colors: { name: string; hex: string }[];
-  sizes?: string[];
-  image: string;
-  images: ProductImage[];
-  description: string;
-  category: "new" | "best-price" | "best-sellers";
+  id: string; handle: string; name: string; type: "hoodie" | "tshirt" | "hat" | "case" | "toy" | "accessory";
+  basePrice: number; stock: number; sold: number; colors: {name: string; hex: string}[];
+  sizes?: string[]; optionLabel?: string; variants: CommerceVariant[]; image: string; images: ProductImage[];
+  description: string; details: string; category: "new" | "best-price" | "best-sellers";
 };
-
-export const products: Product[] = [
-  {
-    id: "diamond-hat",
-    name: "R2R Diamond Hands Embroidered Cap",
-    type: "hat",
-    basePrice: 29.99,
-    stock: 50,
-    sold: 12,
-    colors: [
-      { name: "Black", hex: "#111" },
-      { name: "Green", hex: "#00ff88" },
-      { name: "Red", hex: "#ff3355" },
-    ],
-    image: productImages["diamond-hat"][0].src,
-    images: productImages["diamond-hat"],
-    description: "Hold through the dip. Rough embroidered diamond hands.",
-    category: "best-sellers",
-  },
-  {
-    id: "r2r-hoodie",
-    name: "R2R Signature Graphic Hoodie",
-    type: "hoodie",
-    basePrice: 59.99,
-    stock: 40,
-    sold: 8,
-    colors: [
-      { name: "Black", hex: "#111" },
-      { name: "Washed Black", hex: "#222" },
-    ],
-    sizes: ["S", "M", "L", "XL", "XXL"],
-    image: productImages["r2r-hoodie"][0].src,
-    images: productImages["r2r-hoodie"],
-    description: "Heavy blend with the rising chart printed roughly on the back.",
-    category: "new",
-  },
-  {
-    id: "r2r-tee",
-    name: "R2R Signature Graphic T-Shirt",
-    type: "tshirt",
-    basePrice: 34.99,
-    stock: 80,
-    sold: 25,
-    colors: [
-      { name: "Black", hex: "#111" },
-      { name: "White", hex: "#eee" },
-      { name: "Green", hex: "#00ff88" },
-    ],
-    sizes: ["S", "M", "L", "XL"],
-    image: productImages["r2r-tee"][0].src,
-    images: productImages["r2r-tee"],
-    description: "Garment dyed tee. Front R logo, back chart.",
-    category: "best-price",
-  },
-  {
-    id: "rug-hat",
-    name: "R2R Signature Chart Cap",
-    type: "hat",
-    basePrice: 24.99,
-    stock: 30,
-    sold: 5,
-    colors: [
-      { name: "Natural", hex: "#c4a574" },
-      { name: "Black", hex: "#111" },
-    ],
-    image: productImages["rug-hat"][0].src,
-    images: productImages["rug-hat"],
-    description: "From rugs to riches. Textured weave feel.",
-    category: "new",
-  },
-  {
-    id: "iphone-case",
-    name: "R2R Signature iPhone Case",
-    type: "case",
-    basePrice: 19.99,
-    stock: 100,
-    sold: 40,
-    colors: [
-      { name: "Clear", hex: "#ffffff" },
-      { name: "Black", hex: "#111" },
-    ],
-    image: productImages["iphone-case"][0].src,
-    images: productImages["iphone-case"],
-    description: "Protect your bag while the chart goes up. iPhone 17 and 18 series only.",
-    category: "best-sellers",
-  },
-  {
-    id: "coin-toy",
-    name: "R2R Coin Stress Reliever",
-    type: "toy",
-    basePrice: 9.99,
-    stock: 200,
-    sold: 60,
-    colors: [
-      { name: "Gold", hex: "#ffd700" },
-      { name: "Green", hex: "#00ff88" },
-    ],
-    image: productImages["coin-toy"][0].src,
-    images: productImages["coin-toy"],
-    description: "Squeeze the volatility out.",
-    category: "best-price",
-  },
-];
-
-export function getCurrentPrice(product: Product): number {
-  const soldRatio = Math.min(product.sold / product.stock, 1);
-  const increase = soldRatio * 0.1;
-  return Math.round(product.basePrice * (1 + increase) * 100) / 100;
-}
-
-export function getProduct(id: string) {
-  return products.find((p) => p.id === id);
-}
-
-// Shared illustrative market movements for the ticker and Discover page.
-export const marketMoves: Record<string, number> = {
-  "diamond-hat": 8.42,
-  "r2r-hoodie": -5.18,
-  "r2r-tee": 3.64,
-  "rug-hat": -2.31,
-  "iphone-case": 6.12,
-  "coin-toy": -8.76,
+export type SourceProduct = {
+  id: string; title: string; handle: string; description: string; descriptionHtml: string; productType: string;
+  images: {url: string; altText?: string | null}[];
+  variants: {id: string; title: string; selectedOptions: {name:string; value:string}[]; price:{amount:string;currencyCode:string}; availableForSale:boolean; image?:{url:string}|null}[];
 };
+const known: Record<string, {id:string;type:Product["type"];category:Product["category"]}> = {
+  "r2r-signature-chart-cap": {id:"rug-hat",type:"hat",category:"new"},
+  "r2r-diamond-hands-hat": {id:"diamond-hat",type:"hat",category:"best-sellers"},
+  "r2r-signature-graphic-hoodie": {id:"r2r-hoodie",type:"hoodie",category:"new"},
+  "r2r-signature-graphic-oversized-t-shirt": {id:"r2r-tee",type:"tshirt",category:"best-price"},
+  "r2r-signature-iphone-case": {id:"iphone-case",type:"case",category:"best-sellers"},
+  "mouse-pad": {id:"mouse-pad",type:"accessory",category:"new"},
+  "r2r-signature-black-glossy-mug": {id:"black-glossy-mug",type:"accessory",category:"new"},
+};
+const colorHex: Record<string,string> = {Black:"#151515","Charcoal Grey":"#454545",White:"#eee"};
+const clean = (s:string) => s.replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">");
+function htmlText(s:string) {
+  return clean(s.replace(/<\s*br\s*\/?\s*>/gi,"\n").replace(/<\/(?:p|div|li|tr|h[1-6])>/gi,"\n").replace(/<\/(?:td|th)>/gi," | ").replace(/<[^>]*>/g,"")).trim();
+}
+function imageOK(url:string) { return /^https:\/\/cdn\.shopify\.com\//.test(url); }
+export function normalizeCatalogue(source: SourceProduct[]): Product[] {
+  return source.flatMap(p => {
+    const config = known[p.handle] ?? {id:p.handle,type:"accessory" as const,category:"new" as const};
+    const allowed = p.variants.filter(v => v.price.currencyCode === "GBP" && Number.isFinite(Number(v.price.amount)) &&
+      Number(v.price.amount) >= 0 && (config.id !== "iphone-case" || /^iPhone (17|18)(?: |$)/.test(v.title)));
+    if (!allowed.length) return [];
+    const variants = allowed.map(v => {
+      const color = v.selectedOptions.find(o => /^colou?r$/i.test(o.name))?.value ?? "Default";
+      const other = v.selectedOptions.filter(o => !/^colou?r$/i.test(o.name) && o.value !== "Default Title");
+      return {id:v.id,color,size:other.length ? other.map(o => o.value).join(" / ") : null,price:Number(v.price.amount),available:v.availableForSale,image:v.image && imageOK(v.image.url) ? v.image.url : undefined};
+    });
+    const colors = [...new Set(variants.map(v=>v.color))].map(name=>({name,hex:colorHex[name]??"#555"}));
+    const sizes = [...new Set(variants.flatMap(v=>v.size?[v.size]:[]))];
+    const basePrice = Math.min(...variants.map(v=>v.price));
+    const variantImages = new Set(allowed.flatMap(v=>v.image?[v.image.url]:[]));
+    const imported = p.images.filter(i=>imageOK(i.url) && (config.id !== "iphone-case" || variantImages.has(i.url)))
+      .map((i,index)=>({src:i.url,label:i.altText||"Product view "+(index+1)}));
+    const images = imported.filter((i,index,list)=>list.findIndex(j=>j.src===i.src)===index);
+    if (!images.length) images.push({src:"/logo.svg",label:"Product image coming soon"});
+    // Render merchant-provided text rather than arbitrary HTML. Retain specs and care notes.
+    const full = htmlText(p.descriptionHtml || p.description);
+    const description = full.split(/\n\s*\n|\nProduct details/i)[0] || p.description;
+    const details = full.slice(description.length).trim() || full;
+    return [{...config,handle:p.handle,name:p.title,basePrice,stock:variants.some(v=>v.available)?250:0,sold:0,
+      colors,sizes:sizes.length?sizes:undefined,optionLabel:config.id==="iphone-case"?"Model":sizes.length?"Size":undefined,
+      variants,image:images[0].src,images,description,details}];
+  });
+}
+export const products = normalizeCatalogue(snapshot);
+export function getCurrentPrice(product: Product, variant?: Pick<BasketVariant,"color"|"size">) {
+  return variant ? findVariant(product,variant)?.price ?? product.basePrice : product.basePrice;
+}
+export function findVariant(product: Product, variant: Pick<BasketVariant,"color"|"size">) {
+  return product.variants.find(v=>v.color===variant.color && v.size===variant.size);
+}
+export function getProduct(id:string) { return products.find(p=>p.id===id); }
+export const marketMoves: Record<string,number> = {"diamond-hat":8.42,"r2r-hoodie":-5.18,"r2r-tee":3.64,"rug-hat":-2.31,"iphone-case":6.12};

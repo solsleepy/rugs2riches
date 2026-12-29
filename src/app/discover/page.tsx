@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { products, getCurrentPrice, marketMoves, type Product } from "@/lib/products";
+import { getCurrentPrice, marketMoves, type Product } from "@/lib/products";
 import { StarButton } from "@/components/MarketShell";
 
 type SortKey = "popular" | "price-low" | "price-high" | "change-up" | "change-down";
@@ -33,26 +33,29 @@ function ListingRow({ product, rank }: { product: Product; rank: number }) {
       </div>
       <div className="discover-stat discover-price">
         <span>LAST PRICE</span>
-        <strong>${getCurrentPrice(product).toFixed(2)}</strong>
+        <strong>£{getCurrentPrice(product).toFixed(2)}</strong>
       </div>
       <div className={`discover-stat discover-change ${up ? "is-up" : "is-down"}`}>
-        <span>24H CHANGE</span>
+        <span>24H DEMO</span>
         <strong>{up ? "+" : ""}{move.toFixed(2)}%</strong>
       </div>
       <div className="discover-stat discover-volume">
-        <span>UNITS SOLD</span>
-        <strong>{product.sold.toLocaleString("en-GB")}</strong>
+        <span>SALES DATA</span>
+        <strong>—</strong>
       </div>
       <div className="discover-stat discover-stock">
         <span>AVAILABLE</span>
-        <strong>{remaining}</strong>
+        <strong>{remaining ? "In stock" : "Sold out"}</strong>
       </div>
       <StarButton productId={product.id} className="r2r-discover-star" />
     </div>
   );
 }
 
+import { useCatalogue } from "@/components/CatalogueProvider";
+
 export default function DiscoverPage() {
+  const {products,live}=useCatalogue();
   const [sort, setSort] = useState<SortKey>("popular");
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
@@ -70,7 +73,7 @@ export default function DiscoverPage() {
       if (sort === "change-down") return (marketMoves[a.id] ?? 0) - (marketMoves[b.id] ?? 0);
       return b.sold - a.sold;
     });
-  }, [sort, category, query]);
+  }, [sort, category, query, products]);
 
   return (
     <main className="discover-shell">
@@ -80,7 +83,7 @@ export default function DiscoverPage() {
           <h1>DISCOVER<span>.</span></h1>
           <p>Every listing. Every move. Find your next position.</p>
         </div>
-        <div className="discover-market-status"><i className="status-dot" /><span>MARKET OPEN</span><small>CATALOGUE / {String(products.length).padStart(2, "0")} LISTINGS</small></div>
+        <div className="discover-market-status"><i className="status-dot" /><span>{live ? "MARKET OPEN" : "PRIVATE PREVIEW · IMPORTED CATALOGUE"}</span><small>CATALOGUE / {String(products.length).padStart(2, "0")} LISTINGS</small></div>
       </section>
 
       <section className="discover-controls">
@@ -96,7 +99,8 @@ export default function DiscoverPage() {
               <option value="hoodie">Hoodies</option>
               <option value="tshirt">T-shirts</option>
               <option value="hat">Hats</option>
-              <option value="case">Accessories</option>
+              <option value="case">Phone cases</option>
+              <option value="accessory">Accessories</option>
               <option value="toy">Collectibles</option>
             </select>
           </label>

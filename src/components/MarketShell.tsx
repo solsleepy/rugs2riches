@@ -4,7 +4,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { getProduct, getCurrentPrice, marketMoves, products } from "@/lib/products";
+import { getCurrentPrice, marketMoves, type Product } from "@/lib/products";
+import { useCatalogue } from "@/components/CatalogueProvider";
 import { useBasket } from "@/components/BasketProvider";
 import { basketItemKey, basketVariantLabel } from "@/lib/basket";
 
@@ -18,6 +19,7 @@ type WatchlistState = {
 const WatchlistContext = createContext<WatchlistState | null>(null);
 
 export function WatchlistProvider({ children }: { children: ReactNode }) {
+  const {getProduct} = useCatalogue();
   const [ids, setIds] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
 
@@ -105,6 +107,7 @@ function NavIcon({ name, filled = false }: { name: IconName; filled?: boolean })
 }
 
 export function StarButton({ productId, className = "" }: { productId: string; className?: string }) {
+  const {getProduct} = useCatalogue();
   const { ids, ready, toggle } = useWatchlist();
   const active = ids.includes(productId);
   const productName = getProduct(productId)?.name ?? "item";
@@ -125,6 +128,7 @@ const navigation: { href: string; label: string; icon: IconName }[] = [
 ];
 
 export function SiteHeader() {
+  const {getProduct} = useCatalogue();
   const pathname = usePathname() ?? "/";
   const tradingRoute = pathname === "/shop" || pathname.startsWith("/product/");
   const [compact, setCompact] = useState(false);
@@ -133,7 +137,7 @@ export function SiteHeader() {
   const basketCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const basketTotal = items.reduce((sum, item) => {
     const product = getProduct(item.productId);
-    return sum + (product ? getCurrentPrice(product) * item.quantity : 0);
+    return sum + (product ? getCurrentPrice(product,item) * item.quantity : 0);
   }, 0);
   type DrawerView = "watchlist" | "basket";
   const [drawerOverride, setDrawerOverride] = useState<{ path: string; view: DrawerView; open: boolean } | null>(null);
@@ -144,7 +148,7 @@ export function SiteHeader() {
   };
   const watchOpen = drawer.open && drawer.view === "watchlist";
   const basketOpen = drawer.open && drawer.view === "basket";
-  const watchProducts = ids.map(getProduct).filter((product): product is (typeof products)[number] => Boolean(product));
+  const watchProducts = ids.map(getProduct).filter((product): product is Product => Boolean(product));
 
   return (
     <header className="r2r-site-header" data-compact={compact} data-drawer-open={drawer.open}>
@@ -167,7 +171,7 @@ export function SiteHeader() {
             <NavIcon name="star" filled={ids.length > 0}/>
             {ids.length > 0 && <span className="r2r-count">{ids.length}</span>}
           </button>
-          <button type="button" className={`r2r-nav-link r2r-basket-link ${basketOpen ? "is-current" : ""}`} aria-label={`Basket, ${basketCount} units, $${basketTotal.toFixed(2)}`} title={`Basket · $${basketTotal.toFixed(2)}`} aria-expanded={basketOpen} aria-controls="r2r-header-drawer" onClick={() => toggleDrawer("basket")}>
+          <button type="button" className={`r2r-nav-link r2r-basket-link ${basketOpen ? "is-current" : ""}`} aria-label={`Basket, ${basketCount} units, £${basketTotal.toFixed(2)}`} title={`Basket · £${basketTotal.toFixed(2)}`} aria-expanded={basketOpen} aria-controls="r2r-header-drawer" onClick={() => toggleDrawer("basket")}>
             <NavIcon name="basket"/><span className="r2r-basket-label">Basket</span>
             {basketCount > 0 && <span className="r2r-count">{basketCount}</span>}
           </button>
@@ -188,7 +192,7 @@ export function SiteHeader() {
               {drawer.view === "watchlist" ? (
                 !ready ? <span className="r2r-watch-empty">Loading saved items…</span> : watchProducts.length === 0 ? <span className="r2r-watch-empty">Star any product to add it here.</span> : watchProducts.map((product) => (
                   <div className="r2r-watch-item" key={product.id}>
-                    <Link href={`/product/${product.id}`} title={product.name}><span>{product.name}</span><b>${getCurrentPrice(product).toFixed(2)}</b></Link>
+                    <Link href={`/product/${product.id}`} title={product.name}><span>{product.name}</span><b>£{getCurrentPrice(product).toFixed(2)}</b></Link>
                     <StarButton productId={product.id} className="r2r-watch-remove"/>
                   </div>
                 ))
@@ -198,14 +202,14 @@ export function SiteHeader() {
                   if (!product) return null;
                   return <div className="r2r-watch-item r2r-basket-item" key={basketItemKey(item)}>
                     <Link href={`/product/${product.id}`} title={`${product.name} · ${basketVariantLabel(item)}`}>
-                      <span>{product.name}</span><small>{basketVariantLabel(item)} ×{item.quantity}</small><b>${(getCurrentPrice(product) * item.quantity).toFixed(2)}</b>
+                      <span>{product.name}</span><small>{basketVariantLabel(item)} ×{item.quantity}</small><b>£{(getCurrentPrice(product,item) * item.quantity).toFixed(2)}</b>
                     </Link>
                     <button type="button" className="r2r-basket-remove" title={`Remove ${product.name} (${basketVariantLabel(item)})`} aria-label={`Remove ${product.name} (${basketVariantLabel(item)}) from basket`} onClick={() => removeItem(item)}>×</button>
                   </div>;
                 })
               )}
             </div>
-            {drawer.view === "basket" && <div className="r2r-basket-summary"><span>Total <b>${basketTotal.toFixed(2)}</b></span><Link href="/basket" title="Edit basket">Edit</Link></div>}
+            {drawer.view === "basket" && <div className="r2r-basket-summary"><span>Total <b>£{basketTotal.toFixed(2)}</b></span><Link href="/basket" title="Edit basket">Edit</Link></div>}
             <button type="button" className="r2r-watch-close" aria-label={`Collapse ${drawer.view}`} title={`Collapse ${drawer.view}`} onClick={() => setDrawerOverride({ path: pathname, view: drawer.view, open: false })}><NavIcon name="chevron"/></button>
           </div>
         </div>
@@ -215,6 +219,7 @@ export function SiteHeader() {
 }
 
 export function MarketTicker() {
+  const {products} = useCatalogue();
   return (
     <section className="r2r-market-ticker" aria-label="Product market watch, simulated market changes">
       <div className="r2r-market-label"><i className="status-dot"/><span>MARKET WATCH</span><small>DEMO</small></div>
@@ -225,7 +230,7 @@ export function MarketTicker() {
               {products.map((product) => {
                 const move = marketMoves[product.id] ?? 0;
                 return <Link href={`/product/${product.id}`} key={product.id} className="r2r-ticker-item" tabIndex={repeat === 1 ? -1 : undefined}>
-                  <span>{product.name}</span><b>${getCurrentPrice(product).toFixed(2)}</b><small className={move >= 0 ? "is-up" : "is-down"}>{move >= 0 ? "+" : ""}{move.toFixed(2)}%</small>
+                  <span>{product.name}</span><b>£{getCurrentPrice(product).toFixed(2)}</b><small className={move >= 0 ? "is-up" : "is-down"}>{move >= 0 ? "+" : ""}{move.toFixed(2)}%</small>
                 </Link>;
               })}
             </div>
