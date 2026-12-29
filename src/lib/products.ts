@@ -35,7 +35,7 @@ export const products: Product[] = [
   },
   {
     id: "r2r-hoodie",
-    name: "R2R Premium Cotton Hoodie",
+    name: "R2R Signature Graphic Hoodie",
     type: "hoodie",
     basePrice: 59.99,
     stock: 40,
