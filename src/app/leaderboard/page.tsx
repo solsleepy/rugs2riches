@@ -1,16 +1,19 @@
+import { getProduct } from "@/lib/products";
+
 const mockBuys = [
-  { user: "diamondhands", item: "Diamond Hands Hat", qty: 2, price: 31.20, time: "2m ago" },
-  { user: "chartguy", item: "R2R Chart Hoodie", qty: 1, price: 61.50, time: "8m ago" },
-  { user: "rugpuller", item: "Rugs2Riches Tee", qty: 3, price: 36.40, time: "15m ago" },
-  { user: "hodlqueen", item: "Chart iPhone Case", qty: 1, price: 20.80, time: "32m ago" },
-  { user: "volatility", item: "Coin Stress Toy", qty: 5, price: 10.40, time: "1h ago" },
-  { user: "you", item: "Rug Hat", qty: 1, price: 25.50, time: "just now" },
+  { user: "diamondhands", productId: "diamond-hat", qty: 2, price: 31.20, time: "2m ago" },
+  { user: "chartguy", productId: "r2r-hoodie", qty: 1, price: 61.50, time: "8m ago" },
+  { user: "rugpuller", productId: "r2r-tee", qty: 3, price: 36.40, time: "15m ago" },
+  { user: "hodlqueen", productId: "iphone-case", qty: 1, price: 20.80, time: "32m ago" },
+  { user: "volatility", productId: "coin-toy", qty: 5, price: 10.40, time: "1h ago" },
+  { user: "you", productId: "rug-hat", qty: 1, price: 25.50, time: "just now" },
 ];
 
 export default function Leaderboard() {
   return (
     <div className="min-h-screen p-4 md:p-8">
-      <h1 className="text-4xl font-marker mb-6 paint-stroke">Recent Buys</h1>
+      <h1 className="text-4xl font-marker mb-2 paint-stroke">Recent Buys</h1>
+      <p className="mb-6 text-xs opacity-60">Illustrative demo purchases</p>
       <div className="space-y-3 max-w-2xl">
         {mockBuys.map((b, i) => (
           <div key={i} className="flex items-center justify-between p-4 terminal-bg rough-border">
@@ -20,7 +23,7 @@ export default function Leaderboard() {
               </div>
               <div>
                 <div className="font-bold">{b.user}</div>
-                <div className="text-sm opacity-70">{b.item} × {b.qty}</div>
+                <div className="text-sm opacity-70">{getProduct(b.productId)?.name ?? "Product"} × {b.qty}</div>
               </div>
             </div>
             <div className="text-right">

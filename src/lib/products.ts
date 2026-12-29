@@ -18,7 +18,7 @@ export type Product = {
 export const products: Product[] = [
   {
     id: "diamond-hat",
-    name: "Diamond Hands Hat",
+    name: "R2R Diamond Hands Embroidered Cap",
     type: "hat",
     basePrice: 29.99,
     stock: 50,
@@ -35,7 +35,7 @@ export const products: Product[] = [
   },
   {
     id: "r2r-hoodie",
-    name: "R2R Chart Hoodie",
+    name: "R2R Premium Cotton Hoodie",
     type: "hoodie",
     basePrice: 59.99,
     stock: 40,
@@ -52,7 +52,7 @@ export const products: Product[] = [
   },
   {
     id: "r2r-tee",
-    name: "Rugs2Riches Tee",
+    name: "R2R Signature Graphic T-Shirt",
     type: "tshirt",
     basePrice: 34.99,
     stock: 80,
@@ -70,7 +70,7 @@ export const products: Product[] = [
   },
   {
     id: "rug-hat",
-    name: "Rug Hat",
+    name: "R2R Signature Chart Cap",
     type: "hat",
     basePrice: 24.99,
     stock: 30,
@@ -86,7 +86,7 @@ export const products: Product[] = [
   },
   {
     id: "iphone-case",
-    name: "Chart iPhone Case",
+    name: "R2R Signature iPhone Case",
     type: "case",
     basePrice: 19.99,
     stock: 100,
@@ -102,7 +102,7 @@ export const products: Product[] = [
   },
   {
     id: "coin-toy",
-    name: "Coin Stress Toy",
+    name: "R2R Coin Stress Reliever",
     type: "toy",
     basePrice: 9.99,
     stock: 200,

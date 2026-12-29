@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { products, getCurrentPrice } from "@/lib/products";
-import { productImages } from "@/lib/product-images";
 import { MarketTicker } from "@/components/MarketShell";
 
 const featured = ["r2r-hoodie", "diamond-hat", "r2r-tee"]
@@ -30,6 +29,7 @@ function MarketLine() {
 }
 
 export default function Home() {
+  const heroProduct = featured[0];
   return (
     <main className="home-shell">
       <MarketTicker />
@@ -52,8 +52,8 @@ export default function Home() {
             <div className="frame-corner frame-corner-tl" />
             <div className="frame-corner frame-corner-br" />
             <div className="hero-stamp">RUGS<br /><span>TO</span><br />RICHES</div>
-            <Image src={productImages["r2r-hoodie"][0].src} alt="Rugs2Riches chart hoodie" fill priority sizes="(max-width: 800px) 90vw, 45vw" className="hero-product-image" />
-            <div className="hero-product-label"><span>THE CHART HOODIE</span><strong>R2R / 001</strong></div>
+            <Image src={heroProduct.image} alt={heroProduct.name} fill priority sizes="(max-width: 800px) 90vw, 45vw" className="hero-product-image" />
+            <div className="hero-product-label"><span>{heroProduct.name.toUpperCase()}</span><strong>R2R / 001</strong></div>
           </div>
           <div className="art-caption"><span>VOLATILITY LOOKS GOOD ON YOU.</span><span className="caption-mark">✳</span></div>
         </div>
