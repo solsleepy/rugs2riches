@@ -55,6 +55,8 @@ each category is a recent signal within 90 seconds, so categories can overlap.
 Only aggregate counts are sent back to the storefront. Idle data expires within
 three minutes; there is no customer identification or permanent interest history.
 Offline watchlists are not included. Preview and production use separate keys.
+One sorted set per environment keeps each heartbeat to four Redis subcommands
+plus the script invocation; monitor free-plan consumption before public launch.
 
 Both the eye badge and footer require the same Upstash Redis REST environment
 variables described above. Until configured, the UI displays a dash (not a

@@ -31,14 +31,13 @@ export async function POST(request: Request) {
     if (!heartbeat) return reply("unavailable", null, 400);
 
     const environment = process.env.VERCEL_ENV === "production" ? "production" : (process.env.VERCEL_GIT_COMMIT_REF ?? "development");
-    // Group all temporary keys in a single Redis hash slot and isolate previews.
-    const prefix = `r2r:presence:v2:{${environment}}`;
-    const keys = [`${prefix}:online`, ...ids.flatMap(id => ["total", "viewing", "watchlist", "basket"].map(signal => `${prefix}:${id}:${signal}`))];
+    // One ephemeral sorted set per environment; preview counts stay isolated.
+    const key = `r2r:presence:v3:{${environment}}`;
     const command = [
-      "EVAL", PRESENCE_SCRIPT, keys.length, ...keys, Date.now(), ACTIVE_WINDOW_MS,
+      "EVAL", PRESENCE_SCRIPT, 1, key, Date.now(), ACTIVE_WINDOW_MS,
       heartbeat.id, JSON.stringify(ids), heartbeat.viewing ?? "", JSON.stringify(heartbeat.watchlist), JSON.stringify(heartbeat.basket),
     ];
-    // One atomic operation updates the anonymous presence sets and returns counts.
+    // One atomic operation updates the anonymous presence signals and returns counts.
     const response = await fetch(url.replace(/\/+$/, ""), {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },

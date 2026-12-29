@@ -45,10 +45,9 @@ export function parseHeartbeat(value: unknown, allowed: readonly string[]) {
   return { id: body.id.toLowerCase(), viewing: body.viewing ?? null, watchlist, basket };
 }
 
-// The union set is updated only for a real positive signal. Redis deduplicates
-// the same browser ID across tabs and across all three sources. A signal ages
-// out after 90 seconds; storing last-seen timestamps (rather than immediately
-// deleting absent signals) also handles different products open in other tabs.
+// A single short-lived sorted set holds distinct browser/signal pairs.
+// Refresh all positive signals in one ZADD and aggregate the active members
+// in Lua. Four Redis subcommands per heartbeat keep the free quota practical.
 export const PRESENCE_SCRIPT = `
 local now = tonumber(ARGV[1])
 local cutoff = now - tonumber(ARGV[2])
@@ -57,30 +56,47 @@ local productIds = cjson.decode(ARGV[4])
 local viewed = ARGV[5]
 local watching = cjson.decode(ARGV[6])
 local basket = cjson.decode(ARGV[7])
-local function contains(items, id)
-  for _, item in ipairs(items) do
-    if item == id then return true end
-  end
-  return false
+local key = KEYS[1]
+local args = {key, "GT", now, session .. "|online"}
+local function add(signal, product)
+  args[#args + 1] = now
+  args[#args + 1] = session .. "|" .. signal .. "|" .. product
 end
-local function count(key, active)
-  if active then
-    redis.call("ZADD", key, "GT", now, session)
-    redis.call("EXPIRE", key, 180)
-  end
-  redis.call("ZREMRANGEBYSCORE", key, "-inf", cutoff)
-  return redis.call("ZCARD", key)
+if viewed ~= "" then add("viewing", viewed) end
+for _, product in ipairs(watching) do add("watchlist", product) end
+for _, product in ipairs(basket) do add("basket", product) end
+redis.call("ZADD", unpack(args))
+redis.call("ZREMRANGEBYSCORE", key, "-inf", cutoff)
+local members = redis.call("ZRANGE", key, 0, -1)
+redis.call("EXPIRE", key, 180)
+local online = {}
+local onlineCount = 0
+local interests = {}
+for _, product in ipairs(productIds) do
+  interests[product] = { total = 0, viewing = 0, watchlist = 0, basket = 0, seen = {} }
 end
-local result = {count(KEYS[1], true)}
-for i, product in ipairs(productIds) do
-  local offset = 1 + (i - 1) * 4
-  local v = viewed == product
-  local w = contains(watching, product)
-  local b = contains(basket, product)
-  result[#result + 1] = count(KEYS[offset + 1], v or w or b)
-  result[#result + 1] = count(KEYS[offset + 2], v)
-  result[#result + 1] = count(KEYS[offset + 3], w)
-  result[#result + 1] = count(KEYS[offset + 4], b)
+for _, member in ipairs(members) do
+  local browser, signal, product = string.match(member, "^([^|]+)|([^|]+)|?(.*)$")
+  if browser and not online[browser] then
+    online[browser] = true
+    onlineCount = onlineCount + 1
+  end
+  local item = interests[product]
+  if item and (signal == "viewing" or signal == "watchlist" or signal == "basket") then
+    item[signal] = item[signal] + 1
+    if not item.seen[browser] then
+      item.seen[browser] = true
+      item.total = item.total + 1
+    end
+  end
+end
+local result = {onlineCount}
+for _, product in ipairs(productIds) do
+  local item = interests[product]
+  result[#result + 1] = item.total
+  result[#result + 1] = item.viewing
+  result[#result + 1] = item.watchlist
+  result[#result + 1] = item.basket
 end
 return result
 `;
