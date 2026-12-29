@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { usePresence } from "@/components/PresenceProvider";
 
 type SocialName = "Instagram" | "X" | "TikTok" | "Discord";
 const socials: { name: SocialName; url: string | undefined }[] = [
@@ -33,67 +34,8 @@ function safeSocialUrl(url?: string) {
   try { return url && new URL(url).protocol === "https:" ? url : undefined; } catch { return undefined; }
 }
 
-type Presence = { status: "loading" | "live" | "unconfigured" | "unavailable"; count: number | null };
-const SESSION_KEY = "r2r-presence-session-v1";
-const ID_PATTERN = /^(?:[a-f0-9]{32}|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i;
-
-function anonymousSessionId() {
-  // A short-lived random browser identifier deduplicates open tabs; no account or IP data is sent.
-  try {
-    const saved = JSON.parse(localStorage.getItem(SESSION_KEY) ?? "null");
-    if (typeof saved?.id === "string" && ID_PATTERN.test(saved.id) && saved.expiresAt > Date.now()) return saved.id as string;
-  } catch {}
-  const id = typeof crypto.randomUUID === "function" ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
-  try { localStorage.setItem(SESSION_KEY, JSON.stringify({ id, expiresAt: Date.now() + 24 * 60 * 60 * 1000 })); } catch {}
-  return id;
-}
-
 export function SiteFooter() {
-  const [presence, setPresence] = useState<Presence>({ status: "loading", count: null });
-  useEffect(() => {
-    let cancelled = false;
-    let configured = true;
-    let busy = false;
-    let id: string;
-    try { id = anonymousSessionId(); } catch { setPresence({ status: "unavailable", count: null }); return; }
-    const heartbeat = async () => {
-      if (cancelled || !configured || busy || document.visibilityState !== "visible") return;
-      busy = true;
-      try {
-        const response = await fetch("/api/presence", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id }),
-          cache: "no-store",
-          signal: AbortSignal.timeout(8000),
-        });
-        if (!response.ok) throw new Error("Presence unavailable");
-        const data = await response.json();
-        if (cancelled) return;
-        if (data.status === "unconfigured") {
-          configured = false;
-          setPresence({ status: "unconfigured", count: null });
-        } else if (data.status === "live" && Number.isSafeInteger(data.count) && data.count >= 0) {
-          setPresence({ status: "live", count: data.count });
-        } else {
-          setPresence({ status: "unavailable", count: null });
-        }
-      } catch {
-        if (!cancelled) setPresence({ status: "unavailable", count: null });
-      } finally {
-        busy = false;
-      }
-    };
-    void heartbeat();
-    const timer = window.setInterval(heartbeat, 30_000);
-    document.addEventListener("visibilitychange", heartbeat);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", heartbeat);
-    };
-  }, []);
-
+  const presence = usePresence();
   const isLive = presence.status === "live";
   const statusText = isLive ? "Active anonymous browser sessions in the last 90 seconds" : presence.status === "unconfigured" ? "Live count not connected yet" : presence.status === "loading" ? "Connecting to visitor count" : "Live visitor count temporarily unavailable";
 

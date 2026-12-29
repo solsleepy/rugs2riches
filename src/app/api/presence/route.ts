@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
+import { products } from "@/lib/products";
+import { ACTIVE_WINDOW_MS, PRESENCE_SCRIPT, parseHeartbeat, unpackPresence } from "@/lib/presence";
 
-const ACTIVE_WINDOW_MS = 90_000;
-const ID_PATTERN = /^(?:[a-f0-9]{32}|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i;
+const ids = products.map(product => product.id);
 
-function reply(status: "live" | "unconfigured" | "unavailable", count: number | null = null, httpStatus = 200) {
-  return NextResponse.json({ status, count }, { status: httpStatus, headers: { "Cache-Control": "no-store, private" } });
+function reply(status: "live" | "unconfigured" | "unavailable", data: ReturnType<typeof unpackPresence> = null, httpStatus = 200) {
+  return NextResponse.json({ status, count: data?.count ?? null, interests: data?.interests ?? null }, { status: httpStatus, headers: { "Cache-Control": "no-store, private" } });
 }
 
 export async function POST(request: Request) {
@@ -12,45 +13,44 @@ export async function POST(request: Request) {
   const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
   if (!url || !token) return reply("unconfigured");
 
-  // Accept only same-origin browser requests when an Origin is present.
   const origin = request.headers.get("origin");
   if (origin) {
     try {
-      if (new URL(origin).host !== new URL(request.url).host) return reply("unavailable", null, 403);
+      if (new URL(origin).host !== (request.headers.get("host") ?? new URL(request.url).host).toLowerCase()) return reply("unavailable", null, 403);
     } catch { return reply("unavailable", null, 403); }
   }
 
   try {
-    if (Number(request.headers.get("content-length") ?? 0) > 512) return reply("unavailable", null, 413);
-    const body = await request.json();
-    const id = body?.id;
-    if (typeof id !== "string" || !ID_PATTERN.test(id)) return reply("unavailable", null, 400);
+    // Check the actual body length as well as the optional header.
+    if (Number(request.headers.get("content-length") ?? 0) > 2048) return reply("unavailable", null, 413);
+    const raw = await request.text();
+    if (raw.length > 2048) return reply("unavailable", null, 413);
+    let parsed: unknown;
+    try { parsed = JSON.parse(raw); } catch { return reply("unavailable", null, 400); }
+    const heartbeat = parseHeartbeat(parsed, ids);
+    if (!heartbeat) return reply("unavailable", null, 400);
 
-    // Keep preview counts separate from production counts even when using one store.
     const environment = process.env.VERCEL_ENV === "production" ? "production" : (process.env.VERCEL_GIT_COMMIT_REF ?? "development");
-    const key = `r2r:presence:v1:${environment}`;
-    const now = Date.now();
-    const commands = [
-      ["ZADD", key, now, id],
-      ["ZREMRANGEBYSCORE", key, "-inf", now - ACTIVE_WINDOW_MS],
-      ["ZCARD", key],
-      ["EXPIRE", key, 180],
+    // Group all temporary keys in a single Redis hash slot and isolate previews.
+    const prefix = `r2r:presence:v2:{${environment}}`;
+    const keys = [`${prefix}:online`, ...ids.flatMap(id => ["total", "viewing", "watchlist", "basket"].map(signal => `${prefix}:${id}:${signal}`))];
+    const command = [
+      "EVAL", PRESENCE_SCRIPT, keys.length, ...keys, Date.now(), ACTIVE_WINDOW_MS,
+      heartbeat.id, JSON.stringify(ids), heartbeat.viewing ?? "", JSON.stringify(heartbeat.watchlist), JSON.stringify(heartbeat.basket),
     ];
-    // One atomic REST transaction records the heartbeat, prunes stale sessions,
-    // returns the number of active browsers, and expires idle presence data.
-    const response = await fetch(`${url.replace(/\/+$/, "")}/multi-exec`, {
+    // One atomic operation updates the anonymous presence sets and returns counts.
+    const response = await fetch(url.replace(/\/+$/, ""), {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify(commands),
+      body: JSON.stringify(command),
       cache: "no-store",
       signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) return reply("unavailable");
-    const result: unknown = await response.json();
-    if (!Array.isArray(result) || result.length !== 4 || result.some((entry) => !entry || typeof entry !== "object" || "error" in entry)) return reply("unavailable");
-    const count = Number(result[2].result);
-    if (!Number.isSafeInteger(count) || count < 0) return reply("unavailable");
-    return reply("live", count);
+    const payload = await response.json();
+    if (payload?.error) return reply("unavailable");
+    const data = unpackPresence(payload?.result, ids);
+    return data ? reply("live", data) : reply("unavailable");
   } catch {
     return reply("unavailable");
   }

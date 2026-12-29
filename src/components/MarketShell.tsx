@@ -39,6 +39,22 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
     try { localStorage.setItem(WATCHLIST_KEY, JSON.stringify(ids)); } catch {}
   }, [ids, ready]);
 
+  // Other tabs share a saved watchlist; keep active interest reports consistent.
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key !== WATCHLIST_KEY) return;
+      try {
+        const saved: unknown = JSON.parse(event.newValue ?? "[]");
+        if (Array.isArray(saved)) {
+          const next = [...new Set(saved.filter((id): id is string => typeof id === "string" && Boolean(getProduct(id))))];
+          setIds(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
+        }
+      } catch {}
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+
   const toggle = (id: string) => {
     if (!getProduct(id)) return;
     setIds((prev) => prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]);
@@ -47,7 +63,7 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
   return <WatchlistContext.Provider value={{ ids, ready, toggle }}>{children}</WatchlistContext.Provider>;
 }
 
-function useWatchlist() {
+export function useWatchlist() {
   const context = useContext(WatchlistContext);
   if (!context) throw new Error("WatchlistProvider is missing");
   return context;

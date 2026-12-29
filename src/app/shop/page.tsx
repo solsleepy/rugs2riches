@@ -8,6 +8,7 @@ import Image from "next/image";
 import { products, getCurrentPrice, marketMoves, type Product } from "@/lib/products";
 import { isValidBasketSize } from "@/lib/basket";
 import { useBasket } from "@/components/BasketProvider";
+import ProductInterestBadge from "@/components/ProductInterestBadge";
 import { StarButton } from "@/components/MarketShell";
 
 type PauseChange = (reason: string, active: boolean) => void;
@@ -16,11 +17,12 @@ function ProductRow({ product, onInteraction }: { product: Product; onInteractio
   const { addItem } = useBasket();
   const router = useRouter();
   const productHref = `/product/${product.id}`;
+  const controlPointer = useRef(false);
 
   const openListing = (event: React.MouseEvent<HTMLDivElement>) => {
     const target = event.target;
     // Keep the preview, star, info and quick-buy controls independent, including their portals.
-    if (event.defaultPrevented || !(target instanceof Element) || !event.currentTarget.contains(target) || target.closest("button, a, [data-row-action]")) return;
+    if (controlPointer.current || event.defaultPrevented || !(target instanceof Element) || !event.currentTarget.contains(target) || target.closest("button, a, [data-row-action]")) return;
     if (window.getSelection()?.toString()) return;
     router.push(productHref);
   };
@@ -322,7 +324,9 @@ function ProductRow({ product, onInteraction }: { product: Product; onInteractio
   ) : null;
 
   return (
-    <div data-product-id={product.id} role="row" className={`r2r-compact-card ${shaking ? "shake" : ""}`} onClick={openListing}>
+    <div data-product-id={product.id} role="row" className={`r2r-compact-card ${shaking ? "shake" : ""}`} onPointerDownCapture={event => {
+        controlPointer.current = event.target instanceof Element && Boolean(event.target.closest("button, a, [data-row-action]"));
+      }} onClick={openListing}>
       <div className="r2r-compact-photo-col" role="cell">
         <div className="r2r-compact-photo-wrap">
           <button ref={iconRef} type="button" aria-label={`Preview ${product.name}`} aria-expanded={hovered}
@@ -346,6 +350,7 @@ function ProductRow({ product, onInteraction }: { product: Product; onInteractio
         <div className="r2r-compact-specs">
           {sizesLabel && <span className="r2r-compact-pill" title="Available sizes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m8 4 4 2 4-2 5 4-3 5-2-1v8H8v-8l-2 1-3-5z"/></svg>{sizesLabel}</span>}
           <span className="r2r-compact-pill" title="Illustrative units sold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 8h16l-1 13H5L4 8zm5 0V5a3 3 0 0 1 6 0v3"/><path d="m9 14 2 2 4-4"/></svg>{product.sold} sold</span>
+          <ProductInterestBadge productId={product.id} onInteraction={onInteraction} />
           <button type="button" ref={descRef} className="r2r-compact-pill r2r-compact-info-button" aria-label={`Info about ${product.name}`} aria-expanded={showDesc}
             onMouseEnter={handleDescEnter} onMouseLeave={handleDescLeave} onFocus={handleDescEnter} onBlur={handleDescLeave} onClick={handleDescClick}>
             <span aria-hidden="true">i</span> Info

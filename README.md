@@ -44,3 +44,18 @@ The previous provider-neutral aggregation engine in `src/lib/market-chart.ts`
 is retained for future integration but not used by the product page. If real order
 data is connected, persist verified paid-order and catalogue-price events
 server-side and reconcile duplicate or late events before aggregating them.
+
+## Active product interest
+
+The Terminal eye badge combines active product-page views, watchlist memberships
+and basket memberships. A single shared browser heartbeat refreshes all counts
+and the footer every 30 seconds, and when the active listing, basket or watchlist
+changes. Anonymous browser identifiers are deduplicated across signals and tabs;
+each category is a recent signal within 90 seconds, so categories can overlap.
+Only aggregate counts are sent back to the storefront. Idle data expires within
+three minutes; there is no customer identification or permanent interest history.
+Offline watchlists are not included. Preview and production use separate keys.
+
+Both the eye badge and footer require the same Upstash Redis REST environment
+variables described above. Until configured, the UI displays a dash (not a
+fabricated number). Real account-level watchlists will require a customer backend.

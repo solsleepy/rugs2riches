@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { PresenceProvider } from "@/components/PresenceProvider";
 import { SiteFooter } from "@/components/SiteFooter";
 import { BasketProvider } from "@/components/BasketProvider";
 import { SiteHeader, WatchlistProvider } from "@/components/MarketShell";
@@ -27,9 +28,11 @@ export default function RootLayout({
       <body className="min-h-screen bg-black text-white font-sans antialiased overflow-x-clip">
         <BasketProvider>
           <WatchlistProvider>
-            <SiteHeader />
-            {children}
-            <SiteFooter />
+            <PresenceProvider>
+              <SiteHeader />
+              {children}
+              <SiteFooter />
+            </PresenceProvider>
           </WatchlistProvider>
         </BasketProvider>
       </body>

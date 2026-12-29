@@ -941,3 +941,13 @@ a.r2r-social-icon:hover, a.r2r-social-icon:focus-visible { color: var(--green); 
   .r2r-table-columns { grid-template-columns:58px minmax(0,1fr) 96px; gap:5px; padding:9px 5px; font-size:8px; }
   .r2r-terminal-table-scroll .r2r-compact-card { padding:7px 5px; }
 }
+
+/* Live interest uses neutral pills, matching the Terminal's grey card surfaces. */
+.r2r-interest-badge { cursor:help; font-variant-numeric:tabular-nums; }
+.r2r-interest-badge:hover,.r2r-interest-badge:focus-visible,.r2r-interest-badge[aria-expanded="true"] { border-color:#969696; color:#fff; outline:0; }
+.r2r-interest-tooltip { position:fixed; z-index:10010; display:grid; gap:7px; padding:11px; color:#e7e7e7; background:#262626; border:1px solid #616161; border-radius:6px; box-shadow:0 8px 26px #000c; pointer-events:none; font:11px/1.3 ui-monospace,monospace; }
+.r2r-interest-tooltip strong { font-size:11px; letter-spacing:.3px; }
+.r2r-interest-tooltip dl { display:grid; gap:4px; margin:0; }
+.r2r-interest-tooltip dl div { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+.r2r-interest-tooltip dd { margin:0; font-weight:700; color:#fafafa; }
+.r2r-interest-tooltip small { color:#b9b9b9; font-size:10px; line-height:1.35; }
