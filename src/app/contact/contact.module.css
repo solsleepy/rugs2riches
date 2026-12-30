@@ -1,0 +1,32 @@
+.shell{max-width:1440px;margin:0 auto;padding:0 5.4% 72px;min-height:calc(100dvh - 128px);background:radial-gradient(ellipse at 70% 0%,rgba(255,255,255,.035),transparent 44%)}
+.intro{padding:70px 0 40px;border-bottom:1px solid var(--line)}
+.intro h1{font-size:clamp(52px,9vw,108px);letter-spacing:-.085em;line-height:.86;margin:18px 0 18px;font-weight:800}
+.intro h1 span{color:var(--green)}
+.intro p,.panel p{color:#acb4ae;font-size:14px;line-height:1.65}
+.grid{display:grid;grid-template-columns:minmax(240px,.75fr) minmax(0,1.5fr);gap:18px;margin-top:24px;align-items:start}
+.sidebar{display:grid;gap:18px;min-width:0}
+.panel{border:1px solid #303430;background:#171918;border-radius:7px;padding:clamp(20px,3vw,36px);min-width:0}
+.kicker{display:block;color:#9ba39d;font:600 10px/1.4 ui-monospace,monospace;letter-spacing:.12em;margin-bottom:14px}
+.panel h2{font-size:clamp(23px,3vw,34px);line-height:1.2;letter-spacing:-.04em;font-weight:700;margin-bottom:14px}
+.panel p{margin:0 0 20px}
+.email,.social{display:inline-flex;align-items:center;gap:8px;color:#e9eeea;font-size:14px;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:4px}
+.email:hover,.social:hover{color:var(--green)}
+.form{display:grid;gap:16px}
+.form label{display:grid;gap:7px;color:#eff2ef;font-size:13px;font-weight:600}
+.form label span{color:#9ba39d;font-size:11px;font-weight:400}
+.form input,.form textarea,.form select{width:100%;min-width:0;border:1px solid #454945;border-radius:4px;background:#0e100f;color:#f5f5f5;padding:11px 12px;font:inherit;font-weight:400;outline:none}
+.form textarea{resize:vertical;min-height:124px}
+.form input:focus,.form textarea:focus,.form select:focus{border-color:var(--green);box-shadow:0 0 0 2px rgba(0,255,136,.12)}
+.form input::placeholder,.form textarea::placeholder{color:#858c86}
+.meta{display:flex;justify-content:space-between;gap:12px;color:#a0aaa1;font-size:11px;line-height:1.5}
+.form p.help,.form p.notice{font-size:12px;line-height:1.5;margin:0;color:#aeb8af}
+.form p.notice{min-height:18px;color:#c0e8cd}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.actions button{border-radius:4px;padding:11px 16px;font-size:13px;font-weight:700;cursor:pointer;min-height:44px}
+.primary{border:1px solid var(--green);background:var(--green);color:#07120b;display:inline-flex;align-items:center;justify-content:space-between;gap:12px}
+.primary:hover{box-shadow:0 0 16px rgba(0,255,136,.25)}
+.secondary{border:1px solid #454945;background:#181a19;color:#e4e6e4}
+.secondary:hover{border-color:var(--green);color:var(--green)}
+.actions button:focus-visible,.email:focus-visible,.social:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+@media(max-width:760px){.shell{padding:0 4% 42px}.intro{padding:48px 0 28px}.grid{grid-template-columns:minmax(0,1fr);gap:14px;margin-top:16px}.sidebar{grid-row:2;gap:14px}.panel{padding:20px}.intro h1{font-size:clamp(48px,13vw,74px)}}
+@media(max-width:380px){.actions button{width:100%}}

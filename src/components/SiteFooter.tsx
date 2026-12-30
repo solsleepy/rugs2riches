@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { usePresence } from "@/components/PresenceProvider";
 
 type SocialName = "Instagram" | "X" | "TikTok" | "Discord";
@@ -52,6 +53,7 @@ export function SiteFooter() {
               <span key={name} className="r2r-social-icon is-unconfigured" aria-label={`${name} link not configured`} title={`${name} link coming soon`}><SocialIcon name={name}/></span>
             );
           })}
+          <Link href="/contact" className="r2r-social-icon" aria-label="Contact Rugs2Riches" title="Contact"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></Link>
         </div>
         <span className="r2r-footer-copyright">© 2026 RUGS<span>2</span>RICHES</span>
         <div className={`r2r-footer-presence ${isLive ? "is-live" : ""}`} title={statusText} aria-label={isLive ? `${presence.count} online. ${statusText}` : statusText}>

@@ -71,7 +71,7 @@ export function useWatchlist() {
   return context;
 }
 
-type IconName = "terminal" | "discover" | "leaderboard" | "thesis" | "basket" | "account" | "star" | "chevron" | "checkout";
+type IconName = "terminal" | "discover" | "leaderboard" | "thesis" | "contact" | "basket" | "account" | "star" | "chevron" | "checkout";
 function NavIcon({ name, filled = false }: { name: IconName; filled?: boolean }) {
   let shape: ReactNode;
   switch (name) {
@@ -86,6 +86,9 @@ function NavIcon({ name, filled = false }: { name: IconName; filled?: boolean })
       break;
     case "thesis":
       shape = <><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></>;
+      break;
+    case "contact":
+      shape = <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></>;
       break;
     case "basket":
       shape = <><path d="M4 8h16l-1 13H5L4 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></>;
@@ -125,6 +128,7 @@ const navigation: { href: string; label: string; icon: IconName }[] = [
   { href: "/discover", label: "Discover", icon: "discover" },
   { href: "/leaderboard", label: "Leaderboard", icon: "leaderboard" },
   { href: "/about", label: "The thesis", icon: "thesis" },
+  { href: "/contact", label: "Contact", icon: "contact" },
 ];
 
 export function SiteHeader() {
