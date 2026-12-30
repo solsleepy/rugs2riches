@@ -351,7 +351,7 @@ function ProductRow({ product, onInteraction }: { product: Product; onInteractio
         <div>
           <div className="r2r-compact-title"><Link href={productHref}>{product.name}</Link>
             <span className={`r2r-compact-change ${move >= 0 ? "is-up" : "is-down"}`} title="Illustrative 24-hour price movement">{move >= 0 ? "+" : ""}{move.toFixed(2)}%</span></div>
-          <div className="r2r-compact-category">{typeLabel}{product.id === "iphone-case" && <small> · iPhone 17/18</small>}</div>
+          <div className="r2r-compact-category">{typeLabel}{product.id === "iphone-case" && <small> · iPhone 15–18</small>}</div>
         </div>
         <div className="r2r-compact-specs">
           {sizesLabel && <span className="r2r-compact-pill" title="Available options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m8 4 4 2 4-2 5 4-3 5-2-1v8H8v-8l-2 1-3-5z"/></svg>{sizesLabel}</span>}

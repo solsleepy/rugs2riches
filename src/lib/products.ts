@@ -63,7 +63,7 @@ export function normalizeCatalogue(source: SourceProduct[]): Product[] {
   return source.flatMap(p => {
     const config = known[p.handle] ?? {id:p.handle,type:"accessory" as const,category:"new" as const};
     const allowed = p.variants.filter(v => v.price.currencyCode === "GBP" && Number.isFinite(Number(v.price.amount)) &&
-      Number(v.price.amount) >= 0 && (config.id !== "iphone-case" || /^iPhone (17|18)(?: |$)/.test(v.title)));
+      Number(v.price.amount) >= 0 && (config.id !== "iphone-case" || /^iPhone (15|16|17|18)(?: |$)/.test(v.title)));
     if (!allowed.length) return [];
     if (config.id==="iphone-case") allowed.sort((a,b)=>iPhoneModelRank(b.title)-iPhoneModelRank(a.title));
     const variants = allowed.map(v => {

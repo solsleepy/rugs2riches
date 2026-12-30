@@ -9,21 +9,23 @@ test("catalogue uses seven Shopify products, current variants and mockups",()=>{
   assert.equal(products.find(p=>p.id==="mouse-pad")?.basePrice,12);
   assert.equal(products.find(p=>p.id==="black-glossy-mug")?.sizes?.length,1);
   assert.equal(products.find(p=>p.id==="coin-toy"),undefined);
-  assert.equal(products.find(p=>p.id==="iphone-case")?.variants.length,6);
+  assert.equal(products.find(p=>p.id==="iphone-case")?.variants.length,14);
   const tee=products.find(p=>p.id==="r2r-tee")!;
   assert.equal(tee.name,"R2R Signature Graphic Oversized T-Shirt");
   assert.equal(getCurrentPrice(tee,{color:"Default",size:"2XL"}),21.5);
   assert.ok(tee.images.every(i=>i.src.startsWith("https://cdn.shopify.com/")));
   assert.match(tee.details,/organic/i);
 });
-test("exact variant IDs and quantities, rejects unavailable and older iPhone options",()=>{
+test("exact variant IDs and quantities, rejects unavailable and unsupported iPhone options",()=>{
   const tee={productId:"r2r-tee",color:"Default",size:"2XL",quantity:2};
   const mug={productId:"black-glossy-mug",color:"Default",size:"11 oz",quantity:1};
   assert.deepEqual(checkoutLines([tee,mug],products),[
     {merchandiseId:findVariant(products.find(p=>p.id===tee.productId)!,tee)?.id,quantity:2},
     {merchandiseId:findVariant(products.find(p=>p.id===mug.productId)!,mug)?.id,quantity:1}
   ]);
-  assert.throws(()=>checkoutLines([{productId:"iphone-case",color:"Default",size:"iPhone 15",quantity:1}],products));
+  assert.throws(()=>checkoutLines([{productId:"iphone-case",color:"Default",size:"iPhone 14",quantity:1}],products));
+  const iphone15={productId:"iphone-case",color:"Default",size:"iPhone 15",quantity:1};
+  assert.deepEqual(checkoutLines([iphone15],products),[{merchandiseId:findVariant(products.find(p=>p.id===iphone15.productId)!,iphone15)?.id,quantity:1}]);
   assert.throws(()=>checkoutLines([{...tee,size:"S",quantity:0}],products));
 });
 test("locked Shopify is fail-closed; no fake order or cart",async()=>{
@@ -125,7 +127,7 @@ test("hero follows ranked products and skips unavailable or image-less products"
 
 test("iPhone models and mockups remain newest-first and match their exact variants",()=>{
   const product=products.find(p=>p.id==="iphone-case")!;
-  assert.deepEqual(product.sizes,["iPhone 18 Pro Max","iPhone 18 Pro","iPhone 17 Pro Max","iPhone 17 Pro","iPhone 17 Air","iPhone 17"]);
+  assert.deepEqual(product.sizes,["iPhone 18 Pro Max","iPhone 18 Pro","iPhone 17 Pro Max","iPhone 17 Pro","iPhone 17 Air","iPhone 17","iPhone 16 Pro Max","iPhone 16 Pro","iPhone 16 Plus","iPhone 16","iPhone 15 Pro Max","iPhone 15 Pro","iPhone 15 Plus","iPhone 15"]);
   assert.deepEqual(product.images.map(i=>i.src),product.variants.map(v=>v.image));
   assert.equal(product.image,product.variants[0].image);
   const variant=findVariant(product,{color:"Default",size:"iPhone 18 Pro Max"});
