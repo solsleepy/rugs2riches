@@ -12,10 +12,12 @@ export default function ContactForm() {
   const [topic, setTopic] = useState<string>(topics[0]);
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
+  const [orderNumber, setOrderNumber] = useState("");
   const [replyEmail, setReplyEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState("");
-  const body = [name.trim() ? `Name: ${name.trim()}` : "", `Topic: ${topic}`, "", message.trim()].filter((line, index) => index !== 0 || line).join("\n");
+  const orderReference = topic === "Order support" ? orderNumber.trim() : "";
+  const body = [...(name.trim() ? [`Name: ${name.trim()}`] : []), `Topic: ${topic}`, ...(orderReference ? [`Order number: ${orderReference}`] : []), "", message.trim()].join("\n");
   const draft = `mailto:${email}?subject=${encodeURIComponent(`R2R | ${topic}`)}&body=${encodeURIComponent(body)}`;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -31,7 +33,7 @@ export default function ContactForm() {
         const response = await fetch(endpoint, {
           method: "POST",
           headers: { Accept: "application/json", "Content-Type": "application/json" },
-          body: JSON.stringify({ name: name.trim(), email: replyEmail.trim(), topic, message: message.trim(), subject: `R2R | ${topic}` }),
+          body: JSON.stringify({ name: name.trim(), email: replyEmail.trim(), topic, ...(orderReference ? { order_number: orderReference } : {}), message: message.trim(), subject: `R2R | ${topic}` }),
         });
         if (!response.ok) throw new Error("Unable to submit");
         const result: unknown = await response.json();
@@ -39,6 +41,7 @@ export default function ContactForm() {
         setNotice("Thank you. Your feedback has been received.");
         setMessage("");
         setName("");
+        setOrderNumber("");
         setReplyEmail("");
       } catch {
         setNotice("We couldn’t confirm your submission. Your message is still here. You can copy it and email our support address instead.");
@@ -66,9 +69,10 @@ export default function ContactForm() {
 
   return (
     <form onSubmit={submit} className={styles.form}>
-      <label>Topic<select value={topic} onChange={event => setTopic(event.target.value)}>
+      <label>Topic<select value={topic} onChange={event => { setTopic(event.target.value); if (event.target.value !== "Order support") setOrderNumber(""); }}>
         {topics.map(item => <option key={item}>{item}</option>)}
       </select></label>
+      {topic === "Order support" && <label>Order number <span>(if available)</span><input type="text" maxLength={60} value={orderNumber} onChange={event => setOrderNumber(event.target.value)} placeholder="e.g. #1001" aria-describedby="order-number-help" /><span id="order-number-help">You can find this in your order confirmation email.</span></label>}
       <label>Name <span>(optional)</span><input autoComplete="name" maxLength={80} value={name} onChange={event => setName(event.target.value)} placeholder="Your name" /></label>
       {endpoint && <label>Email <span>(required for replies)</span><input type="email" required autoComplete="email" maxLength={254} value={replyEmail} onChange={event => setReplyEmail(event.target.value)} placeholder="you@example.com" /></label>}
       <label>Message <span>(required)</span><textarea required minLength={1} maxLength={1500} rows={7} value={message} onChange={event => setMessage(event.target.value)} placeholder="Tell us what’s on your mind…" /></label>
