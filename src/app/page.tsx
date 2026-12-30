@@ -3,7 +3,9 @@ import Link from "next/link";
 import { getCurrentPrice, type Product } from "@/lib/products";
 import { MarketTicker } from "@/components/MarketShell";
 
-import { getCatalogue } from "@/lib/commerce";
+import { getBestSellingHandles, getCatalogue } from "@/lib/commerce";
+import { HeroProductCarousel } from "@/components/HeroProductCarousel";
+import { selectHeroProducts } from "@/lib/hero-products";
 
 function PriceTag({ value }: { value: number }) {
   return <span className="price-tag">£{value.toFixed(2)}</span>;
@@ -27,9 +29,9 @@ function MarketLine() {
 }
 
 export default async function Home() {
-  const {products}=await getCatalogue();
+  const [{products},bestSellingHandles]=await Promise.all([getCatalogue(),getBestSellingHandles()]);
   const featured = ["r2r-hoodie", "diamond-hat", "r2r-tee"].map(id=>products.find(p=>p.id===id)).filter((p):p is Product=>Boolean(p));
-  const heroProduct = featured[0] ?? products[0];
+  const slides=selectHeroProducts(products,bestSellingHandles);
   return (
     <main className="home-shell">
       <MarketTicker />
@@ -46,17 +48,7 @@ export default async function Home() {
           <div className="hero-footnote"><span>01 / 03</span><span>NOT FINANCIAL ADVICE. VERY GOOD APPAREL.</span></div>
         </div>
 
-        <div className="hero-art">
-          <div className="art-index"><span>R2R / OBJECT 001</span><span>ISSUE 01 — 2026</span></div>
-          <div className="hero-product-frame">
-            <div className="frame-corner frame-corner-tl" />
-            <div className="frame-corner frame-corner-br" />
-            <div className="hero-stamp">RUGS<br /><span>TO</span><br />RICHES</div>
-            {heroProduct && <Image src={heroProduct.image} alt={heroProduct.name} fill priority sizes="(max-width: 800px) 90vw, 45vw" className="hero-product-image" />}
-            <div className="hero-product-label"><span>{heroProduct?.name.toUpperCase() ?? "R2R"}</span><strong>R2R / 001</strong></div>
-          </div>
-          <div className="art-caption"><span>VOLATILITY LOOKS GOOD ON YOU.</span><span className="caption-mark">✳</span></div>
-        </div>
+        <HeroProductCarousel slides={slides} ranked={bestSellingHandles.length>0} />
       </section>
 
       <section className="collection-section">

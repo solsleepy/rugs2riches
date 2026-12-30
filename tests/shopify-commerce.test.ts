@@ -96,3 +96,29 @@ test("a changed Shopify image is automatically used on the next catalogue fetch"
     assert.equal(catalogue.products.find(p=>p.id==="mouse-pad")?.image,nextImage);
   }finally{global.fetch=original}
 });
+
+test("homepage bestseller request uses Shopify ranking and fails soft",async()=>{
+  const {getBestSellingHandles}=await import("../src/lib/commerce");
+  const original=global.fetch;
+  const handles=["r2r-signature-graphic-hoodie","r2r-signature-chart-cap"];
+  global.fetch=async(_url,options)=>{
+    assert.match(JSON.parse(String(options?.body)).query,/sortKey:BEST_SELLING/);
+    assert.equal((options as {next?:{revalidate:number}}).next?.revalidate,60);
+    return Response.json({data:{products:{nodes:handles.map(handle=>({handle}))}}});
+  };
+  try{
+    assert.deepEqual(await getBestSellingHandles(),handles);
+    global.fetch=async()=>Response.json({errors:[{message:"Unavailable"}]});
+    assert.deepEqual(await getBestSellingHandles(),[]);
+  }finally{global.fetch=original;}
+});
+
+test("hero follows ranked products and skips unavailable or image-less products",async()=>{
+  const {selectHeroProducts}=await import("../src/lib/hero-products");
+  const rank=["r2r-signature-black-glossy-mug","r2r-signature-chart-cap","r2r-signature-black-glossy-mug"];
+  assert.deepEqual(selectHeroProducts(products,rank,2).map(p=>p.id),["black-glossy-mug","rug-hat"]);
+  assert.deepEqual(selectHeroProducts(products,[],3).map(p=>p.id),["r2r-hoodie","diamond-hat","r2r-tee"]);
+  const unavailable=products.map(p=>p.id==="black-glossy-mug"?{...p,variants:p.variants.map(v=>({...v,available:false}))}:p.id==="rug-hat"?{...p,image:"/logo.svg"}:p);
+  assert.equal(selectHeroProducts(unavailable,rank,5).some(p=>p.id==="black-glossy-mug"||p.id==="rug-hat"),false);
+  assert.deepEqual(selectHeroProducts([],rank),[]);
+});

@@ -48,6 +48,15 @@ export async function getCatalogue(fresh=false):Promise<Catalogue> {
     return {products,live:false,checkoutEnabled:false};
   }
 }
+// Shopify's own best-selling order; only the homepage needs this separate read.
+export async function getBestSellingHandles():Promise<string[]> {
+  try {
+    const result=await shopify<{products:{nodes:{handle:string}[]}}>(
+      `query R2RBestSellers @inContext(country:GB) { products(first:50,sortKey:BEST_SELLING){nodes{handle}} }`,
+      {},"catalogue");
+    return result.products.nodes.map(p=>p.handle);
+  } catch { return []; }
+}
 export function checkoutLines(items:BasketItem[], catalogue:Product[]) {
   if(!Array.isArray(items)||!items.length||items.length>50) throw new Error("Your basket is empty or too large.");
   const quantities=new Map<string,number>();
