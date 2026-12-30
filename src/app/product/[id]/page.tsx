@@ -10,6 +10,7 @@ import { isValidBasketSize, matchesBasketVariant } from "@/lib/basket";
 import { StarButton } from "@/components/MarketShell";
 import { useCatalogue } from "@/components/CatalogueProvider";
 import ProductGallery from "@/components/ProductGallery";
+import ModelSelect from "@/components/ModelSelect";
 
 type Candle = { open: number; close: number; high: number; low: number; time: number; review?: string; user?: string; reviewTime?: number };
 type Transaction = { id: number; quantity: number; amount: number; time: number };
@@ -296,7 +297,7 @@ export default function ProductPage() {
     <div className={`mx-auto min-h-screen max-w-[1700px] p-4 md:p-8 ${shaking ? "shake" : ""}`}>
       <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(230px,1fr)_minmax(0,3fr)]">
         <div className="grid min-w-0 items-start gap-4 sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)] sm:gap-6 xl:block">
-          <ProductGallery key={product.id+":"+selectedColor} productName={product.name} images={imagesForColour(product,selectedColor)} selectedImage={chosen?.image} showViewSelector={product.id === "iphone-case"} />
+          <ProductGallery key={product.id+":"+selectedColor} productName={product.name} images={imagesForColour(product,selectedColor)} selectedImage={chosen?.image} />
           <div className="min-w-0 xl:mt-4">
             <p className="mt-2 opacity-80">{product.description}</p>
             <details className="mt-3 rounded border border-white/15 p-3 text-sm"><summary className="cursor-pointer font-bold">Product details & size guide</summary><p className="whitespace-pre-wrap mt-3 text-zinc-300">{product.details}</p></details>
@@ -314,6 +315,11 @@ export default function ProductPage() {
             </div></div>}
             {product.sizes && product.sizes.length > 0 && (
               <div className="mt-4">
+                {product.id === "iphone-case" ? (
+                  <ModelSelect value={selectedSize} onChange={setSelectedSize} options={product.sizes.map(s=>({
+                    value:s,label:s,available:product.variants.some(v=>v.color===selectedColor&&v.size===s&&v.available)
+                  }))} />
+                ) : <>
                 <div className="text-sm opacity-70 mb-1">{product.optionLabel} {selectedSize ? `· ${selectedSize}` : "· Choose an option"}</div>
                 <div className="flex gap-2 flex-wrap">
                   {product.sizes.map((s) => (
@@ -329,6 +335,7 @@ export default function ProductPage() {
                     </button>
                   ))}
                 </div>
+                </>}
               </div>
             )}
           </div>

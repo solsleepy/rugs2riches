@@ -7,11 +7,10 @@ import type { ProductImage } from "@/lib/product-images";
 type Props = {
   productName: string;
   images: readonly ProductImage[];
-  showViewSelector?: boolean;
   selectedImage?: string;
 };
 
-export default function ProductGallery({ productName, images, selectedImage, showViewSelector = false }: Props) {
+export default function ProductGallery({ productName, images, selectedImage }: Props) {
   const [index, setIndex] = useState(0);
   const strip = useRef<HTMLDivElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
@@ -92,12 +91,6 @@ export default function ProductGallery({ productName, images, selectedImage, sho
         </div>
       </div>
       {count > 1 && <>
-        {(showViewSelector || count > 15) && <label className="r2r-gallery-jump">
-          <span>IMAGE VIEW</span>
-          <select value={index} onChange={(event) => selectImage(Number(event.target.value))} aria-label="Jump to product image">
-            {images.map((item, i) => <option value={i} key={item.src}>{item.label}</option>)}
-          </select>
-        </label>}
         <div className="r2r-gallery-thumbs" ref={strip} aria-label="Product image thumbnails">
           {images.map((item, i) => (
             <button type="button" className="r2r-gallery-thumb r2r-product-backlight" key={item.src}

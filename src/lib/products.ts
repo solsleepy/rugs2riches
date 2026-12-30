@@ -53,12 +53,19 @@ export function imagesForColour(product:Product,colour:string):ProductImage[] {
   const variant=product.variants.find(v=>v.color===colour&&v.image);
   return variant?.image?[{src:variant.image,label:colour,color:colour}]:[{src:"/logo.svg",label:"Image coming soon",color:colour}];
 }
+function iPhoneModelRank(title:string) {
+  const match=/^iPhone (\d+)(?: (.*))?$/.exec(title);
+  if(!match)return 0;
+  const trimRank:Record<string,number>={"Pro Max":5,"Pro":4,"Air":3,"Plus":2};
+  return Number(match[1])*10+(trimRank[match[2]??""]??1);
+}
 export function normalizeCatalogue(source: SourceProduct[]): Product[] {
   return source.flatMap(p => {
     const config = known[p.handle] ?? {id:p.handle,type:"accessory" as const,category:"new" as const};
     const allowed = p.variants.filter(v => v.price.currencyCode === "GBP" && Number.isFinite(Number(v.price.amount)) &&
       Number(v.price.amount) >= 0 && (config.id !== "iphone-case" || /^iPhone (17|18)(?: |$)/.test(v.title)));
     if (!allowed.length) return [];
+    if (config.id==="iphone-case") allowed.sort((a,b)=>iPhoneModelRank(b.title)-iPhoneModelRank(a.title));
     const variants = allowed.map(v => {
       const color = v.selectedOptions.find(o => /^colou?r$/i.test(o.name))?.value ?? "Default";
       const other = v.selectedOptions.filter(o => !/^colou?r$/i.test(o.name) && o.value !== "Default Title");
@@ -70,6 +77,12 @@ export function normalizeCatalogue(source: SourceProduct[]): Product[] {
     const variantImages = new Set(allowed.flatMap(v=>v.image?[v.image.url]:[]));
     const imported = p.images.filter(i=>imageOK(i.url) && (config.id !== "iphone-case" || variantImages.has(i.url)))
       .map((i,index)=>({src:i.url,label:i.altText||"Product view "+(index+1),color:colourForImage(i,variants,colors)}));
+    if(config.id==="iphone-case") {
+      // Keep model mockups in the same newest-first order as the selector,
+      // including when the saved catalogue is used during an outage.
+      const modelOrder=new Map(variants.map((v,i)=>[v.image,i]));
+      imported.sort((a,b)=>(modelOrder.get(a.src)??Infinity)-(modelOrder.get(b.src)??Infinity));
+    }
     const images: ProductImage[] = imported.filter((i,index,list)=>list.findIndex(j=>j.src===i.src)===index);
     if (!images.length) images.push({src:"/logo.svg",label:"Product image coming soon"});
     // Render merchant-provided text rather than arbitrary HTML. Retain specs and care notes.

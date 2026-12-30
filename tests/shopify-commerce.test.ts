@@ -122,3 +122,13 @@ test("hero follows ranked products and skips unavailable or image-less products"
   assert.equal(selectHeroProducts(unavailable,rank,5).some(p=>p.id==="black-glossy-mug"||p.id==="rug-hat"),false);
   assert.deepEqual(selectHeroProducts([],rank),[]);
 });
+
+test("iPhone models and mockups remain newest-first and match their exact variants",()=>{
+  const product=products.find(p=>p.id==="iphone-case")!;
+  assert.deepEqual(product.sizes,["iPhone 18 Pro Max","iPhone 18 Pro","iPhone 17 Pro Max","iPhone 17 Pro","iPhone 17 Air","iPhone 17"]);
+  assert.deepEqual(product.images.map(i=>i.src),product.variants.map(v=>v.image));
+  assert.equal(product.image,product.variants[0].image);
+  const variant=findVariant(product,{color:"Default",size:"iPhone 18 Pro Max"});
+  assert.equal(variant?.size,"iPhone 18 Pro Max");
+  assert.equal(variant?.image,product.image);
+});

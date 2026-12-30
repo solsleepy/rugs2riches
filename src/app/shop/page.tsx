@@ -1,5 +1,6 @@
 "use client";
 
+import ModelSelect from "@/components/ModelSelect";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -87,7 +88,7 @@ function ProductRow({ product, onInteraction }: { product: Product; onInteractio
   useEffect(() => {
     if (!pickerOpen) return;
     positionPicker();
-    pickerRef.current?.querySelector<HTMLButtonElement>("[data-size-option]")?.focus({ preventScroll: true });
+    pickerRef.current?.querySelector<HTMLElement>("[data-size-option]")?.focus({ preventScroll: true });
     const outside = (event: PointerEvent) => {
       const node = event.target as Node;
       if (!pickerRef.current?.contains(node) && !buyRef.current?.contains(node)) closePicker();
@@ -209,9 +210,12 @@ function ProductRow({ product, onInteraction }: { product: Product; onInteractio
       style={pickerPos} data-row-action onClick={(e) => e.stopPropagation()}>
       <div className="r2r-picker-heading"><span>SELECT OPTIONS</span><button type="button" aria-label="Close options picker" onClick={() => closePicker(true)}>×</button></div>
       <p>{product.name} <strong>£{(chosen?.price ?? price).toFixed(2)}</strong></p>
-      <div className="r2r-picker-sizes" role="group" aria-label="Available options">
+      {product.id === "iphone-case" ? (
+        <ModelSelect value={selectedSize} onChange={setSelectedSize}
+          options={product.variants.map(v=>({value:v.id,label:v.size||"Standard",available:v.available}))}/>
+      ) : <div className="r2r-picker-sizes" role="group" aria-label="Available options">
         {product.variants.map(v => <button type="button" data-size-option key={v.id} disabled={!v.available} aria-pressed={selectedSize===v.id} onClick={()=>setSelectedSize(v.id)}>{[v.color==="Default"?null:v.color,v.size].filter(Boolean).join(" · ")||"Standard"}{!v.available?" (sold out)":""}</button>)}
-      </div>
+      </div>}
       <button type="button" className="r2r-picker-confirm" disabled={!chosen?.available}
         onClick={() => { if (!chosen?.available) return; addToBasket(chosen); closePicker(true); }}>
         {chosen ? "ADD TO BASKET" : "CHOOSE AN OPTION"}
