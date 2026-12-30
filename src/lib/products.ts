@@ -25,6 +25,27 @@ const known: Record<string, {id:string;type:Product["type"];category:Product["ca
   "mouse-pad": {id:"mouse-pad",type:"accessory",category:"new"},
   "r2r-signature-black-glossy-mug": {id:"black-glossy-mug",type:"accessory",category:"new"},
 };
+// Existing IDs/types stay stable; new Shopify listings may have a blank or
+// supplier-specific productType. Prefer the actual item noun at the end of
+// the merchant title (e.g. "Market Cap T-Shirt"), then a recognized metadata type.
+const typePatterns: [Product["type"], RegExp][] = [
+  ["hoodie", /\b(?:hoodies|hoodie|hooded sweatshirt)s?$/],
+  ["tshirt", /\b(?:t shirts?|tee shirts?|tshirts?|tees?|shirts?)$/],
+  ["hat", /\b(?:hats?|caps?|beanies?|snapbacks?)$/],
+  ["case", /\b(?:iphone|phone|smartphone|mobile|cell phone)(?: [a-z0-9]+)* cases?$/],
+  ["toy", /\b(?:toys?|collectibles?|stress relievers?|stress balls?)$/],
+  ["accessory", /\b(?:mugs?|mouse pads?|mousepads?|stickers?|bags?|bottles?|keyrings?|keychains?|accessories)$/],
+];
+function typeText(value:string) {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+}
+function inferType(title:string,productType:string):Product["type"] {
+  const name=typeText(title);
+  const metadata=typeText(productType);
+  return typePatterns.find(([,pattern])=>pattern.test(name))?.[0]
+    ?? typePatterns.find(([,pattern])=>pattern.test(metadata))?.[0]
+    ?? "accessory";
+}
 const colorHex: Record<string,string> = {Black:"#151515","Charcoal Grey":"#454545",White:"#eee"};
 const clean = (s:string) => s.replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">");
 function htmlText(s:string) {
@@ -61,7 +82,7 @@ function iPhoneModelRank(title:string) {
 }
 export function normalizeCatalogue(source: SourceProduct[]): Product[] {
   return source.flatMap(p => {
-    const config = known[p.handle] ?? {id:p.handle,type:"accessory" as const,category:"new" as const};
+    const config = known[p.handle] ?? {id:p.handle,type:inferType(p.title,p.productType),category:"new" as const};
     const allowed = p.variants.filter(v => v.price.currencyCode === "GBP" && Number.isFinite(Number(v.price.amount)) &&
       Number(v.price.amount) >= 0 && (config.id !== "iphone-case" || /^iPhone (15|16|17|18)(?: |$)/.test(v.title)));
     if (!allowed.length) return [];

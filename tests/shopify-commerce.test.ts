@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { products, findVariant, getCurrentPrice, imagesForColour } from "../src/lib/products";
+import { products, findVariant, getCurrentPrice, imagesForColour, normalizeCatalogue } from "../src/lib/products";
 import { checkoutLines, createCheckout, getCatalogue } from "../src/lib/commerce";
 import snapshot from "../src/lib/shopify-catalog-snapshot.json";
 
@@ -133,4 +133,31 @@ test("iPhone models and mockups remain newest-first and match their exact varian
   const variant=findVariant(product,{color:"Default",size:"iPhone 18 Pro Max"});
   assert.equal(variant?.size,"iPhone 18 Pro Max");
   assert.equal(variant?.image,product.image);
+});
+
+test("new Shopify products classify automatically without changing their handles or variants",()=>{
+  const fixture=snapshot.find(p=>p.handle==="r2r-signature-graphic-oversized-t-shirt")!;
+  const additions=[
+    {handle:"r2r-professional-trader-oversized-t-shirt",title:"R2R Professional Trader Oversized T-Shirt",productType:"T-SHIRT",expected:"tshirt"},
+    {handle:"r2r-buy-the-dip-oversized-t-shirt",title:"R2R Buy The Dip Oversized T-Shirt",productType:"",expected:"tshirt"},
+    {handle:"r2r-diamond-hands-dad-hat",title:"R2R Diamond Hands dad hat",productType:"EMBROIDERY",expected:"hat"},
+    {handle:"new-market-cap-tee",title:"R2R Market Cap Tee",productType:"EMBROIDERY",expected:"tshirt"},
+    {handle:"new-graphic-hoodie",title:"R2R Graphic Hoodie",productType:"T-SHIRT",expected:"hoodie"},
+    {handle:"new-iphone-case",title:"R2R iPhone 18 Pro Max Case",productType:"PHONE-CASE",expected:"case"},
+    {handle:"new-mug",title:"R2R Buy the Dip Mug",productType:"T-SHIRT",expected:"accessory"},
+    {handle:"new-headwear",title:"R2R Limited Edition",productType:"Baseball Caps",expected:"hat"},
+    {handle:"new-surprise",title:"R2R Limited Edition",productType:"EMBROIDERY",expected:"accessory"},
+  ];
+  const rows=normalizeCatalogue(additions.map(a=>({...fixture,...a})));
+  assert.equal(rows.length,additions.length);
+  rows.forEach((product,index)=>{
+    assert.equal(product.id,additions[index].handle);
+    assert.equal(product.handle,additions[index].handle);
+    assert.equal(product.type,additions[index].expected);
+    assert.deepEqual(product.variants.map(v=>v.id),fixture.variants.map(v=>v.id));
+    assert.equal(product.category,"new");
+  });
+  assert.equal(products.find(p=>p.id==="r2r-hoodie")?.type,"hoodie");
+  assert.equal(products.find(p=>p.id==="black-glossy-mug")?.type,"accessory");
+  assert.equal(products.find(p=>p.id==="mouse-pad")?.type,"accessory");
 });
