@@ -155,7 +155,6 @@ export function SiteHeader() {
       <div className="r2r-header-inner r2r-nav-row">
         <Link href="/" className="brand-lockup r2r-brand" aria-label="Rugs2Riches home" title="Home">
           <Image src="/r2r-header-logo.png" alt="" width={54} height={54} priority className="brand-mark"/>
-          <span className="r2r-wordmark">RUGS<span className="brand-green">2</span>RICHES</span>
         </Link>
         <nav id="r2r-main-navigation" className="r2r-main-nav" aria-label="Main navigation">
           {navigation.map(({ href, label, icon }) => {
